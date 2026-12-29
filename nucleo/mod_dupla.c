@@ -190,8 +190,15 @@ int zvu_trocar(u32 onde, const u32 *original, const u32 *novo, u32 n)
     u32 pagina = onde & ~0xfffu, tam = ((fim - 1) & ~0xfffu) - pagina + 0x1000;
     if (zvu_sys(S_MPROTECT, (long)pagina, (long)tam, 7, 0) != 0)
         return 0;
-    for (u32 i = 0; i < n; i++)
-        p[i] = novo[i];
+    if (n == 2) {
+        /* Uma instrução só, para encurtar a janela em que outra thread veria
+         * o desvio pela metade. O processador não garante que ela seja zero. */
+        register u32 a __asm__("r2") = novo[0], b __asm__("r3") = novo[1];
+        __asm__ volatile("stm %0, {%1, %2}" :: "r"(p), "r"(a), "r"(b) : "memory");
+    } else {
+        for (u32 i = 0; i < n; i++)
+            p[i] = novo[i];
+    }
     zvu_sys(S_CACHEFLUSH, (long)onde, (long)fim, 0, 0);
     zvu_sys(S_MPROTECT, (long)pagina, (long)tam, 5, 0);
     return 1;

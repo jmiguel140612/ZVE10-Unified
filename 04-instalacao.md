@@ -18,7 +18,7 @@ Nada é gravado em `/tmp`, `/etc`, `/usr`, `/system` nem na imagem de partida r�
 | --- | --- |
 | Conferir firmware, binário, arquivos de fábrica e ausência de outros projetos | Nada foi alterado |
 | Guardar os três originais no computador | Nada foi alterado |
-| Copiar biblioteca, estado e lista de módulos | Nada é carregado; tudo é apagado |
+| Copiar biblioteca, motor da dupla exposição (se escolhido), estado e lista de módulos | Nada é carregado; tudo é apagado |
 | `change_mode.sh` | Volta ao original |
 | `warm.mode=0`, por último | Volta ao original |
 

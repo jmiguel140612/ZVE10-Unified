@@ -1,9 +1,14 @@
+import re
 import unittest
+import zlib
+from pathlib import Path
 from unittest import mock
 
 from zvu_check import instalar as i
 
 LIB_BOA = b"\x7fELF biblioteca de teste"
+MOTOR = b"motor" + b"ZVU1" + zlib.crc32(b"motor").to_bytes(4, "little")
+MISTURA = b"mistura"
 FABRICA = {
     "/version.txt": i.FIRMWARE + b"\n", i.DMODE: b"3\n",
     i.KEMCO: b"kernel.log=0\r\nwarm.mode=2\r\nwarm.ignore_drop=1\r\n",
@@ -56,8 +61,9 @@ APAGOES = ("apaga", "apaga parcial", "apaga completo")
 class Instalar(unittest.TestCase):
     def setUp(self):
         p = mock.patch.object(i, "checar", lambda b: [] if b == LIB_BOA else ["ruim"])
-        p.start()
-        self.addCleanup(p.stop)
+        for m in (p, mock.patch.multiple(i, MISTURA_TAM=len(MISTURA), MISTURA_CRC=zlib.crc32(MISTURA))):
+            m.start()
+            self.addCleanup(m.stop)
 
     def por(self, cam, **k):
         guardado = {}
@@ -66,14 +72,14 @@ class Instalar(unittest.TestCase):
 
     def total(self):
         cam = ComDefeito(FABRICA)
-        self.por(cam, modulos=b"exposicao=1\n")
+        self.por(cam, modulos=b"exposicao=1\n", dupla=(MOTOR, MISTURA))
         return cam.n
 
     def test_ida_e_volta(self):
         for kemco in (FABRICA[i.KEMCO], b"warm.mode=0\n"):
             cam = i.CameraSimulada(FABRICA | {i.KEMCO: kemco})
             antes = dict(cam.arquivos)
-            guardado = self.por(cam, modulos=b"exposicao=1\n")
+            guardado = self.por(cam, modulos=b"exposicao=1\n", dupla=(MOTOR, MISTURA))
             self.assertEqual(cam.ligar(LIB_BOA), "nucleo")
             self.assertEqual(sum(a != b for a, b in zip(kemco, cam.ler(i.KEMCO))), b"=2" in kemco)
             i.desinstalar(cam, guardado)
@@ -108,6 +114,14 @@ class Instalar(unittest.TestCase):
             i.instalar(cam, LIB_BOA, mock.Mock(side_effect=OSError("disco cheio")))
         self.assertEqual(cam.arquivos, FABRICA)
 
+    def test_dupla_alterada_recusa_sem_tocar(self):
+        for dupla in ((MOTOR[:-1], MISTURA), (b"x" + MOTOR[1:], MISTURA), (b"", MISTURA),
+                      (MOTOR, MISTURA[:-1]), (MOTOR, b"Mistura")):
+            cam = i.CameraSimulada(FABRICA)
+            with self.subTest(dupla=dupla), self.assertRaises(i.Recusado):
+                self.por(cam, dupla=dupla)
+            self.assertEqual(cam.arquivos, FABRICA)
+
     def test_defeito_em_cada_gravacao_volta_ao_original(self):
         total = self.total()
         self.assertGreaterEqual(total, 6)
@@ -116,7 +130,7 @@ class Instalar(unittest.TestCase):
                 with self.subTest(tipo=tipo, gravacao=q):
                     cam = ComDefeito(FABRICA, q, tipo)
                     with self.assertRaises(i.Falhou):
-                        self.por(cam, modulos=b"exposicao=1\n")
+                        self.por(cam, modulos=b"exposicao=1\n", dupla=(MOTOR, MISTURA))
                     self.assertIsNotNone(cam.onde)
                     self.assertEqual(cam.arquivos, FABRICA)
 
@@ -126,7 +140,7 @@ class Instalar(unittest.TestCase):
             for q in range(self.total()):
                 cam, guardado = ComDefeito(FABRICA, q, tipo), {}
                 with self.assertRaises(Energia):
-                    i.instalar(cam, LIB_BOA, guardado.update, b"exposicao=1\n")
+                    i.instalar(cam, LIB_BOA, guardado.update, b"exposicao=1\n", (MOTOR, MISTURA))
                 if cam.ligar(LIB_BOA) == "nao liga":
                     risco.add(cam.onde)
                 i.desinstalar(cam, guardado)
@@ -136,7 +150,7 @@ class Instalar(unittest.TestCase):
 
     def test_defeito_e_falta_de_energia_na_remocao(self):
         pronta = i.CameraSimulada(FABRICA)
-        guardado = self.por(pronta)
+        guardado = self.por(pronta, dupla=(MOTOR, MISTURA))
         cam = ComDefeito(pronta.arquivos)
         i.desinstalar(cam, guardado)
         risco = set()
@@ -162,6 +176,14 @@ class Instalar(unittest.TestCase):
         guardado = self.por(cam)
         with self.assertRaises(i.NaoDesligue):
             i.desinstalar(cam, guardado)
+
+
+class Constantes(unittest.TestCase):
+    def test_iguais_as_do_motor(self):
+        h = (Path(__file__).parents[1] / "nucleo/dupla/plataforma.h").read_text(encoding="utf-8")
+        tam = int(re.search(r"SA_PROGRAMA_LEN (\d+)u", h)[1])
+        crc = int(re.search(r"SA_PROGRAMA_CRC (0x[0-9a-f]+)u", h)[1], 16)
+        self.assertEqual((i.MISTURA_TAM, i.MISTURA_CRC), (tam, crc))
 
 
 if __name__ == "__main__":

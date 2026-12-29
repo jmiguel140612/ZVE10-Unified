@@ -7,6 +7,7 @@ iniciador em cokeenet/zve10-re, usada só como leitura. Nada foi testado em câm
 """
 from __future__ import annotations
 
+import zlib
 from collections.abc import Callable
 from pathlib import Path
 from typing import Protocol
@@ -19,11 +20,14 @@ from .fat import ler_arquivo
 FIRMWARE = b"30110_06.2026060501"
 LIB, ESTADO = "/setting/zvu/libzvu.so", "/setting/zvu/estado"
 MODULOS, DESLIGADO = "/setting/zvu/modulos", "/setting/zvu/DESLIGADO"
+# Só para a dupla exposição; o núcleo os lê quando a função é ligada, nunca na partida.
+MOTOR, MISTURA = "/setting/zvu/zvu_dupla.ko", "/setting/zvu/mistura.bin"
 DMODE, PRELOAD, KEMCO = "/setting/mode/dmode", "/setting/mode/preload", "/setting/kemco.txt"
 # O iniciador só repassa a lista se ela começar por uma destas bibliotecas de
 # depuração da Sony. A mcheckb não existe na câmera, e o carregador a ignora.
 PERMITIDA = b"/usr/tool/libmcheckb.so"
 VALOR_PRELOAD = PERMITIDA + b":" + LIB.encode()
+MISTURA_TAM, MISTURA_CRC = 17284, 0x5939BAC7  # os de nucleo/dupla/plataforma.h
 OUTROS = ("/etc/ld.so.preload", "/log/libzve10plugin.so", "/setting/zvc/zvc_boot.elf")
 
 
@@ -75,8 +79,18 @@ def examinar(cam: Camera, lib: bytes) -> list[str]:
     except ValueError as e:
         p.append(str(e))
     p += [f"outro projeto instalado: {c}" for c in OUTROS if cam.ler(c)]
-    if any(cam.ler(c) is not None for c in (LIB, ESTADO, MODULOS, DESLIGADO)):
+    if any(cam.ler(c) is not None for c in (LIB, ESTADO, MODULOS, DESLIGADO, MOTOR, MISTURA)):
         p.append("restos de uma instalação anterior em /setting/zvu")
+    return p
+
+
+def problemas_dupla(motor: bytes, mistura: bytes) -> list[str]:
+    """As mesmas conferências que a câmera fará, antes de copiar."""
+    p = []
+    if motor[-8:-4] != b"ZVU1" or motor[-4:] != zlib.crc32(motor[:-8]).to_bytes(4, "little"):
+        p.append("zvu_dupla.ko cortado ou alterado")
+    if len(mistura) != MISTURA_TAM or zlib.crc32(mistura) != MISTURA_CRC:
+        p.append("mistura.bin não é o programa esperado")
     return p
 
 
@@ -96,9 +110,9 @@ def _por(cam: Camera, caminho: str, dados: bytes | None) -> None:
 
 
 def instalar(cam: Camera, lib: bytes, guardar: Callable[[dict[str, bytes | None]], None],
-             modulos: bytes | None = None) -> None:
+             modulos: bytes | None = None, dupla: tuple[bytes, bytes] | None = None) -> None:
     """`guardar` salva os originais no computador e deve falhar se não conseguir."""
-    if p := examinar(cam, lib):
+    if p := examinar(cam, lib) + (problemas_dupla(*dupla) if dupla else []):
         raise Recusado("; ".join(p))
     originais = {c: cam.ler(c) for c in (DMODE, PRELOAD, KEMCO)}
     try:
@@ -108,6 +122,9 @@ def instalar(cam: Camera, lib: bytes, guardar: Callable[[dict[str, bytes | None]
     try:
         _por(cam, LIB, lib)
         _por(cam, ESTADO, b"0-\n")
+        if dupla:
+            _por(cam, MOTOR, dupla[0])
+            _por(cam, MISTURA, dupla[1])
         _por(cam, MODULOS, modulos)
         cam.change_mode("p", VALOR_PRELOAD)
         _conferido(cam, PRELOAD, VALOR_PRELOAD)
@@ -152,7 +169,7 @@ def desinstalar(cam: Camera, originais: dict[str, bytes | None]) -> None:
         raise NaoDesligue(f"{e}. Mantenha a câmera ligada e repita a remoção") from e
     # Daqui em diante nada disso é lido na partida.
     for c, dados in ((PRELOAD, originais[PRELOAD]), (LIB, None), (ESTADO, None),
-                     (MODULOS, None), (DESLIGADO, None)):
+                     (MODULOS, None), (DESLIGADO, None), (MOTOR, None), (MISTURA, None)):
         _por(cam, c, dados)
 
 

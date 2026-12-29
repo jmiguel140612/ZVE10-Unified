@@ -39,7 +39,7 @@ E=$R/setting/zvu/estado
 limpar() { rm -rf "$R/setting" "$R/tmp"; mkdir -p "$R/setting/zvu" "$R/tmp"; printf '%s\n' "$FW" > "$R/version.txt"; printf '0-\n' > "$E"; }
 rodar() { # biblioteca programa segundos
     set +e
-    SAIDA=$(chroot "$R" /qemu -cpu cortex-a9 ${1:+-E LD_PRELOAD=$1} "/usr/bin/$2" "$3" 2>&1); RC=$?
+    SAIDA=$(chroot "$R" /qemu -cpu cortex-a9 ${1:+-E "LD_PRELOAD=$1"} "/usr/bin/$2" "$3" 2>&1); RC=$?
     set -e
 }
 igual() { # nome obtido esperado

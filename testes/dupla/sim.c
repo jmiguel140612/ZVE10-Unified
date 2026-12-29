@@ -380,7 +380,11 @@ static int sessao_completa(const Caso *c, int *fantasma)
     Foto a = foto(c->w, c->h, 100, c->soi, 900000), b = foto(c->w, c->h, 200, c->soi, 900000);
     disparar(&a);
     for (int i = 0; i < 3; i++) EXIGE(intacta(&a, i));
-    quadro(DDR); quadro(DDR); quadro(SRAM);
+    /* Sem espaço para decodificar a prévia, o fantasma é capturado do visor. */
+    cor_visor = 100;
+    quadro(DDR);
+    cor_visor = 60;
+    quadro(DDR); quadro(SRAM);
     for (int i = 0; i < 40; i++) {
         quadro(i & 8 ? SRAM : DDR);
         if (mostrado.cor == (100 + cor_visor) / 2) *fantasma = 1;

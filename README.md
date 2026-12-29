@@ -22,7 +22,7 @@ Um pacote modular de funções novas para a **Sony ZV-E10 de primeira geração,
 | Medição pontual ligada ao foco, trava de exposição no disparador, ajuste padrão de exposição | **Integrada** | ZV-E10-Mods |
 | Trava do balanço de branco no disparador e nos botões | **Integrada** | ZV-E10-Mods |
 | Redução de ruído com 4 fotos (MFNR) | **Integrada** | ZV-E10-Mods |
-| Velocidade mínima conforme a distância focal | Na fila | Plugin |
+| Velocidade mínima conforme a distância focal | Em espera: grava código no processador de imagem. A versão fixa, acima, já atende | Plugin |
 | Bracketing de foco | Em espera: há relato de que a escolha do ponto não cancela o disparo | Custom LUT, Plugin |
 | Bracketing de filtros: a mesma foto em 2 ou 3 estilos | Na fila | Plugin |
 | Mostrar o ponto de foco na reprodução | Na fila | Plugin |
@@ -45,7 +45,7 @@ Um pacote modular de funções novas para a **Sony ZV-E10 de primeira geração,
 | --- | --- | --- |
 | 1080p com leitura em 4.9K e cor 4:2:2 | Na fila. Os "10 bits" são 8 bits reais num arquivo de 10 | Plugin |
 | 4K a 150 Mb/s | Na fila | Plugin |
-| Travar exposição e branco durante a gravação | Na fila | Plugin |
+| Travar a exposição durante a gravação | **Integrada**. Liga na aba do menu | Plugin |
 | Molduras de proporção na tela, para Reels e Stories | Na fila | Plugin |
 | Open Gate 3:2 | Em espera: a câmera reinicia no 2.03 (#181, aberta) | Plugin |
 | Vídeo RAW pelo USB | Em espera: exige computador ligado e não grava no cartão | Plugin |
@@ -73,9 +73,8 @@ Escolhida para esporte, retrato, vídeo e marketing:
 
 1. dupla exposição de 24 MP;
 2. filtros de cor;
-3. molduras e trava de exposição e branco no vídeo;
-4. velocidade mínima conforme a distância focal;
-5. envio de fotos por Wi-Fi.
+3. molduras de proporção no vídeo;
+4. envio de fotos por Wi-Fi.
 
 **Por que não usar um projeto pronto como base:** o Plugin é o mais completo, mas a dupla exposição dele chega só a cerca de 6 MP e tem reinícios relatados. O Custom LUT tem a de 24 MP, mas carrega pelo `/etc/ld.so.preload`, onde uma falha pode impedir a câmera de ligar. O nosso núcleo usa o carregamento do Plugin e recebe o melhor de cada um.
 

@@ -63,8 +63,11 @@ enum { S_READ = 3, S_WRITE, S_OPEN, S_CLOSE, S_MUNMAP = 91, S_MPROTECT = 125, S_
        S_NANOSLEEP = 162, S_MMAP2 = 192, S_CACHEFLUSH = 0xf0002 };
 #define P(x) ((long)(x))
 
+/* Ocultas também aqui: senão o endereço viria de uma tabela do carregador. */
+#pragma GCC visibility push(hidden)
 extern void zvu_desvio_evento(void);
 extern void zvu_desvio_foto(void);
+#pragma GCC visibility pop
 __attribute__((visibility("hidden"))) u32 zvu_volta_evento, zvu_volta_foto;
 
 static u32 base[N_LIBS];

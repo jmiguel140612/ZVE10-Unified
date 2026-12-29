@@ -36,8 +36,11 @@ enum { RES_PERSONALIZADO = 0x0204e0de, RES_DESLIGADO = 0x0204e970 };
 
 enum { L_DUPLA, L_MODO, L_CONTINUA, L_TRAVA, N_LINHAS };
 
+/* Ocultas também aqui: senão o endereço viria de uma tabela do carregador. */
+#pragma GCC visibility push(hidden)
 extern void zvu_desvio_raiz(void), zvu_desvio_ok(void), zvu_desvio_desenho(void);
 extern void zvu_desenho_original(u32 menu, u32 opcoes);
+#pragma GCC visibility pop
 __attribute__((visibility("hidden"))) u32 zvu_volta_raiz, zvu_volta_raiz_nula, zvu_volta_ok, zvu_volta_desenho;
 
 #define N_VT 72

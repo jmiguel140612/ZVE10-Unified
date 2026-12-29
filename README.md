@@ -17,7 +17,7 @@ Um pacote modular de funções novas para a **Sony ZV-E10 de primeira geração,
 
 | Função | Situação | Origem |
 | --- | --- | --- |
-| Dupla exposição de 24 MP com fantasma no visor e 7 modos | **Integrada** ([motor](nucleo/dupla/LEIAME.md)). Falta o botão na câmera | Custom LUT |
+| Dupla exposição de 24 MP com fantasma no visor e 7 modos | **Integrada** ([detalhes](nucleo/dupla/LEIAME.md)). Liga pelo menu ou pela lixeira | Custom LUT |
 | Velocidade mínima com ISO automático | **Integrada** | ZV-E10-Mods |
 | Medição pontual ligada ao foco, trava de exposição no disparador, ajuste padrão de exposição | **Integrada** | ZV-E10-Mods |
 | Trava do balanço de branco no disparador e nos botões | **Integrada** | ZV-E10-Mods |
@@ -54,6 +54,7 @@ Um pacote modular de funções novas para a **Sony ZV-E10 de primeira geração,
 
 | Função | Situação | Origem |
 | --- | --- | --- |
+| Aba "ZVE10 Unified" no menu da câmera | **Integrada** | Custom LUT |
 | Desligar após 3 partidas com falha | **Integrada** | nosso núcleo |
 | Conferir firmware e bytes antes de agir | **Integrada** | nosso núcleo |
 | Instalar e remover com volta automática | Só na câmera simulada ([detalhes](04-instalacao.md)) | nosso núcleo |
@@ -128,7 +129,8 @@ A compilação ocorre só no GitHub Actions, com compilador e pacotes de versão
 3. checagem estrutural por lista fechada (`python -m zvu_check binario ARQUIVO`);
 4. carga real pela glibc 2.11.3 ARM em emulação, incluindo falhas simuladas;
 5. os módulos contra uma imitação do menu, incluindo o recuo diante de bytes diferentes;
-6. o motor de dupla exposição contra um hardware falso, com defeito em cada chamada.
+6. o motor de dupla exposição contra um hardware falso, com defeito em cada chamada;
+7. a aba do menu e o botão da lixeira numa câmera imitada.
 
 **Limite conhecido:** desligar a câmera antes de 20 segundos, três vezes seguidas, também faz o núcleo parar. Ele não distingue isso de travamento. O efeito é só ficar inativo até o estado ser refeito.
 

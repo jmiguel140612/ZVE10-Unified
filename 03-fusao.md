@@ -79,7 +79,7 @@ O preço é o risco: uma falha no kernel reinicia a câmera inteira, e a nossa p
 4. **feito:** motor separado do módulo de cor, em [nucleo/dupla](nucleo/dupla/LEIAME.md);
 5. **feito no código, faltam os valores do backup:** conferência dos bytes de cada função interna que ele chama. O original usa endereços fixos sem essa conferência;
 6. **feito:** corrigidas as duas falhas da #24 e outras achadas na leitura do código;
-7. botão para armar e desvio na gravação da foto.
+7. **feito:** aba no menu, atalho na lixeira e desvio na gravação da foto.
 
 Depois do backup, este comando confere se o arquivo do sistema de imagem é o esperado e se o ponto do desvio está intacto:
 

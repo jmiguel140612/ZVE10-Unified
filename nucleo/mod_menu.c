@@ -182,7 +182,7 @@ static const char *valor(int linha)
         [ZVU_DUPLA_FALTA] = "Arquivo ausente", [ZVU_DUPLA_ERRO] = "Não iniciou",
         [ZVU_DUPLA_REINICIAR] = "Reinicie a câmera" };
     if (linha == L_MODO)
-        return modos[zvu_dupla_modo % 7];
+        return modos[zvu_dupla_modo];
     if (linha == L_CONTINUA)
         return zvu_dupla_continua ? "Sim" : "Não";
     return zvu_dupla_armada() ? "Ligada" : motivos[resultado];

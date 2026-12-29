@@ -211,8 +211,11 @@ static int perguntar(u32 posicao) { return ((int (*)(void))(uintptr_t)zvu_fn(L_V
 
 static int ajuste(int modelo, u32 grupo, u32 chave)
 {
-    u32 lista[16] = { 0 };
+    volatile u32 zerar[16];
+    u32 *lista = (u32 *)zerar;
     int v = -1;
+    for (int i = 0; i < 16; i++)
+        zerar[i] = 0;
     ((void (*)(u32 *, u32))(uintptr_t)zvu_fn(L_VIEW, VIEW_LISTA_CRIAR))(lista, 0);
     if (((int (*)(int, u32, u32 *, u32))(uintptr_t)zvu_fn(L_VIEW, VIEW_MODELO))(modelo, grupo, lista, 0)) {
         const int *p = ((const int *(*)(u32 *, u32, u32))(uintptr_t)zvu_fn(L_VIEW, VIEW_LISTA_LER))(lista, chave, 1);

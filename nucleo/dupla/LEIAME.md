@@ -4,16 +4,26 @@ Você faz a primeira foto, vê ela como fantasma no visor, faz a segunda, e a c�
 
 **Situação: compila e passa nos testes contra hardware falso. Nunca rodou em câmera.** O motor original é do [ZV-E10-Custom-LUT](https://github.com/dino2048/ZV-E10-Custom-LUT) (GPL-3.0), e o autor relata que funciona. A nossa versão tem mudanças que ele não testou.
 
+## Como vai funcionar
+
+1. No menu, abra a aba **ZVE10 Unified**, depois das abas da Sony.
+2. Em **Dupla exposição**, aperte OK para ligar. Se não der, a linha diz o motivo, como "Use só JPEG".
+3. Em **Modo de mistura**, cada OK passa para o próximo modo. **Repetir sempre** mantém a função ligada depois de cada par.
+4. Feche o menu e tire as duas fotos.
+
+Atalho: na tela de foto, a **lixeira** liga e desliga. Em vídeo, nos menus e na reprodução ela continua com a função da Sony. O atalho não mostra aviso; confira na aba do menu.
+
+O motor só é carregado na primeira vez que você liga a função, nunca na partida. O modo escolhido volta para Média quando a câmera é desligada, porque o projeto não grava arquivos na câmera em uso.
+
 ## O que falta para usar
 
 | Falta | Depende de |
 | --- | --- |
-| Impressões das 25 funções internas | backup da câmera: `python -m zvu_check impressoes PASTA` |
+| Impressões das 25 funções internas e de 21 pontos do menu | backup da câmera: `python -m zvu_check impressoes PASTA` |
 | Programa do misturador (17.284 bytes) | é código da Sony, por isso não está aqui; vem do projeto original |
-| Botão para armar e desvio na gravação da foto | núcleo aprovado na câmera |
 | Teste real | etapas 2 a 4 |
 
-Sem as impressões o módulo compila, mas recusa armar.
+Sem as impressões tudo compila, mas a aba não aparece e o motor recusa armar.
 
 ## O que mudou em relação ao original
 
@@ -27,6 +37,8 @@ Sem as impressões o módulo compila, mas recusa armar.
 | Se a mistura do visor para de funcionar, o último quadro fica congelado | Volta à imagem normal após 30 quadros |
 | Tamanho da foto não era comparado com o da memória | Confere antes de decodificar |
 | Dois pedidos simultâneos podiam entrar juntos | Trava atômica |
+| Se não consegue ler o formato ou o disparo, liga mesmo assim | Recusa |
+| Usa espaço vazio dentro das bibliotecas da Sony | O código fica na nossa biblioteca |
 | Vinha junto do motor de cor | Módulo separado; ao carregar, só desvia uma chamada do sistema |
 
 O segundo e o terceiro problemas vêm da leitura do código. Não sei se já ocorreram em câmera.
@@ -41,6 +53,8 @@ O segundo e o terceiro problemas vêm da leitura do código. Não sei se já oco
 - após um erro simples, a próxima dupla exposição funciona.
 
 O teste não prova que os endereços, os registradores e os formatos da câmera estão certos. Isso só o backup e a câmera mostram.
+
+`ci/im_dupla.c` imita a câmera em volta: aba, lixeira, disparo, menu aberto, vídeo, RAW, arquivo cortado e bytes diferentes.
 
 ## Limites
 

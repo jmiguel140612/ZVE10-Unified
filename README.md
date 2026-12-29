@@ -9,7 +9,7 @@ Pesquisa para uma versão modular dos mods da comunidade para a **Sony ZV-E10 de
 | Etapa | Conteúdo | Situação |
 | --- | --- | --- |
 | 0 | Mapa de recursos e verificador de conflitos | pronta |
-| 1 | Base de compilação, com testes offline | em andamento |
+| 1 | Base de compilação, com testes offline | pronta |
 | 2 | Backup completo da câmera | a fazer |
 | 3 | Recuperação por Pico testada | a fazer |
 | 4 | Núcleo vazio na câmera | a fazer |
@@ -41,6 +41,8 @@ A compilação ocorre só no GitHub Actions, com compilador e pacotes de versão
 2. duas compilações, que precisam sair idênticas;
 3. checagem estrutural por lista fechada (`python -m zvu_check binario ARQUIVO`);
 4. carga real pela glibc 2.11.3 ARM em emulação, incluindo falhas simuladas.
+
+**A resolver antes da etapa 4:** desligar a câmera antes de 60 segundos, três vezes seguidas, também leva ao modo seguro, porque o núcleo ainda não distingue desligamento normal de travamento.
 
 **O que isso não cobre:** o kernel, o hardware e o `im.elf` verdadeiro da câmera. A glibc do teste é 2.11.3; a da câmera, 2.11.2.
 

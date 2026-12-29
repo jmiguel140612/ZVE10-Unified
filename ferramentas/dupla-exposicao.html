@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src blob:">
+<title>Dupla exposição</title>
+<style>
+:root { color-scheme: dark; --fundo: #161616; --painel: #222; --linha: #3d3d3d; --texto: #eee; --fraco: #aaa; --destaque: #f39237; }
+* { box-sizing: border-box; }
+body { margin: 0; min-height: 100vh; display: grid; grid-template-columns: 1fr 300px; background: var(--fundo); color: var(--texto); font: 15px/1.45 system-ui, sans-serif; }
+#palco { position: relative; display: grid; place-items: center; padding: 16px; height: 100vh; min-width: 0; }
+canvas { max-width: 100%; max-height: calc(100vh - 32px); touch-action: none; cursor: grab; }
+canvas:active { cursor: grabbing; }
+#vazio { color: var(--fraco); text-align: center; max-width: 34ch; }
+[hidden] { display: none !important; }
+form { background: var(--painel); border-left: 1px solid var(--linha); padding: 16px; height: 100vh; overflow-y: auto; }
+h1 { font-size: 18px; margin: 0 0 12px; }
+label, legend { display: block; margin-top: 14px; font-size: 14px; }
+label output { float: right; color: var(--fraco); font-variant-numeric: tabular-nums; }
+input, select, button { font: inherit; color: inherit; width: 100%; margin-top: 4px; }
+select, button, input[type=file] { background: #2e2e2e; border: 1px solid var(--linha); border-radius: 6px; padding: 8px; }
+input[type=range] { accent-color: var(--destaque); }
+button { cursor: pointer; margin-top: 14px; }
+button.principal { background: var(--destaque); border-color: var(--destaque); color: #1b1000; font-weight: 600; }
+button:disabled { opacity: .45; cursor: default; }
+:focus-visible { outline: 2px solid var(--destaque); outline-offset: 2px; }
+#aviso { min-height: 3em; color: var(--fraco); font-size: 14px; }
+@media (max-width: 720px) {
+  body { grid-template-columns: 1fr; }
+  #palco { height: 55vh; } canvas { max-height: calc(55vh - 32px); }
+  form { height: auto; border-left: 0; border-top: 1px solid var(--linha); }
+}
+</style>
+</head>
+<body>
+<main id="palco">
+  <p id="vazio">Escolha duas fotos JPEG. Elas não saem deste computador.</p>
+  <canvas id="tela" hidden aria-label="Prévia da dupla exposição. Arraste para mover a segunda foto."></canvas>
+</main>
+<form id="painel">
+  <h1>Dupla exposição</h1>
+  <label>Primeira foto <input type="file" id="foto1" accept="image/jpeg"></label>
+  <label>Segunda foto <input type="file" id="foto2" accept="image/jpeg"></label>
+  <label>Mistura
+    <select id="modo">
+      <option value="luz">Soma de luz, como em filme</option>
+      <option value="tela">Tela</option>
+      <option value="clarear">Clarear</option>
+      <option value="media">Média</option>
+      <option value="escurecer">Escurecer</option>
+      <option value="multiplicar">Multiplicar</option>
+    </select></label>
+  <label id="rotPeso">Peso da primeira <output></output><input type="range" id="peso" min="0" max="100" value="50" data-un="%"></label>
+  <label>Luz da primeira <output></output><input type="range" id="ev1" min="-4" max="2" step="0.1" value="-1" data-un=" EV"></label>
+  <label>Luz da segunda <output></output><input type="range" id="ev2" min="-4" max="2" step="0.1" value="-1" data-un=" EV"></label>
+  <label>Tamanho da segunda <output></output><input type="range" id="escala" min="50" max="300" value="100" data-un="%"></label>
+  <label>Horizontal <output></output><input type="range" id="dx" min="-100" max="100" step="0.1" value="0" data-un="%"></label>
+  <label>Vertical <output></output><input type="range" id="dy" min="-100" max="100" step="0.1" value="0" data-un="%"></label>
+  <button type="button" id="centrar">Centralizar a segunda</button>
+  <button type="button" id="salvar" class="principal" disabled>Salvar em tamanho original</button>
+  <p id="aviso" role="status"></p>
+</form>
+
+<script id="nucleo">
+"use strict";
+/* Lógica pura, testada por testes/dupla.test.mjs. */
+const paraLinear = v => v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
+const paraTela = v => v <= 0.0031308 ? v * 12.92 : 1.055 * v ** (1 / 2.4) - 0.055;
+
+const MISTURAS = {
+  luz: (a, b) => paraTela(Math.min(1, paraLinear(a) + paraLinear(b))),
+  tela: (a, b) => 1 - (1 - a) * (1 - b),
+  clarear: Math.max,
+  escurecer: Math.min,
+  multiplicar: (a, b) => a * b,
+  media: (a, b, p) => a * p + b * (1 - p),
+};
+
+/* Tabela com o resultado de cada par de valores (a, b), já com o ajuste de luz. */
+function criarTabela(modo, peso, ev1, ev2) {
+  const f = MISTURAS[modo], t = new Uint8ClampedArray(65536);
+  const luz = ev => Float64Array.from({ length: 256 }, (_, i) =>
+    ev === 0 ? i / 255 : paraTela(Math.min(1, paraLinear(i / 255) * 2 ** ev)));
+  const la = luz(ev1), lb = luz(ev2);
+  for (let a = 0; a < 256; a++)
+    for (let b = 0; b < 256; b++) t[a << 8 | b] = Math.round(255 * f(la[a], lb[b], peso));
+  /* Onde a segunda foto não chega, vale só a primeira, com o próprio ajuste. */
+  return { par: t, sozinha: Uint8ClampedArray.from(la, v => Math.round(255 * v)) };
+}
+
+/* Mistura sobre `a`, no lugar. `a` e `b` são RGBA; o alfa de `b` diz onde ela existe. */
+function misturar(a, b, tab) {
+  const { par, sozinha } = tab;
+  for (let i = 0; i < a.length; i += 4) {
+    const alfa = b[i + 3];
+    for (let c = i; c < i + 3; c++) {
+      const s = sozinha[a[c]];
+      a[c] = alfa === 255 ? par[a[c] << 8 | b[c]] : alfa === 0 ? s
+        : s + (par[a[c] << 8 | b[c]] - s) * alfa / 255;
+    }
+    a[i + 3] = 255;
+  }
+}
+
+/* Copia o bloco EXIF da primeira foto, corrigindo o que deixou de valer. */
+function extrairExif(jpeg, largura, altura) {
+  const d = new DataView(jpeg.buffer, jpeg.byteOffset, jpeg.length);
+  if (jpeg.length < 4 || d.getUint16(0) !== 0xffd8) return null;
+  for (let p = 2; p + 4 <= jpeg.length && jpeg[p] === 0xff && jpeg[p + 1] !== 0xda;) {
+    const n = d.getUint16(p + 2);
+    if (n < 2 || p + 2 + n > jpeg.length) return null;
+    if (jpeg[p + 1] === 0xe1 && n > 16 && d.getUint32(p + 4) === 0x45786966) {
+      const seg = jpeg.slice(p, p + 2 + n);
+      return ajustarExif(seg, largura, altura) ? seg : null;
+    }
+    p += 2 + n;
+  }
+  return null;
+}
+
+function ajustarExif(seg, largura, altura) {
+  const t = new DataView(seg.buffer, seg.byteOffset + 10, seg.length - 10);
+  const le = t.getUint16(0) === 0x4949;
+  if (!le && t.getUint16(0) !== 0x4d4d) return false;
+  const u16 = p => t.getUint16(p, le), u32 = p => t.getUint32(p, le);
+  const por = (p, v) => {
+    if (u16(p + 2) === 3) t.setUint16(p + 8, v, le);
+    else if (u16(p + 2) === 4) t.setUint32(p + 8, v, le);
+  };
+  const percorrer = (ifd, valores) => {
+    let filho = 0;
+    const n = u16(ifd);
+    for (let i = 0; i < n; i++) {
+      const p = ifd + 2 + 12 * i, tag = u16(p);
+      if (tag in valores) por(p, valores[tag]);
+      if (tag === 0x8769) filho = u32(p + 8);
+    }
+    return { filho, fim: ifd + 2 + 12 * n };
+  };
+  try {
+    /* Posição já aplicada na imagem; a miniatura antiga mostraria só a primeira foto. */
+    const { filho, fim } = percorrer(u32(4), { 0x0112: 1, 0x0100: largura, 0x0101: altura });
+    t.setUint32(fim, 0, le);
+    if (filho) percorrer(filho, { 0xa001: 1, 0xa002: largura, 0xa003: altura });
+    return true;
+  } catch (e) {
+    if (e instanceof RangeError) return false;
+    throw e;
+  }
+}
+
+function inserirExif(jpeg, exif) {
+  if (!exif) return [jpeg];
+  /* O EXIF substitui o cabeçalho JFIF que o navegador cria. */
+  const jfif = jpeg[2] === 0xff && jpeg[3] === 0xe0 ? 2 + (jpeg[4] << 8 | jpeg[5]) : 0;
+  return [jpeg.subarray(0, 2), exif, jpeg.subarray(2 + jfif)];
+}
+</script>
+
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+const tela = $("tela"), fotos = [null, null];
+const LADO_PREVIA = 1400;
+let pedido = 0, salvando = false;
+
+const valor = id => Number($(id).value);
+const avisar = texto => { $("aviso").textContent = texto; };
+
+function novaTela(w, h) {
+  const c = document.createElement("canvas");
+  c.width = w; c.height = h;
+  const x = c.getContext("2d", { willReadFrequently: true });
+  x.imageSmoothingQuality = "high";
+  return [c, x];
+}
+
+/* Compõe em faixas, para não dobrar a memória com fotos de 24 MP. */
+function compor(destino, img1, img2, w, h) {
+  const x1 = destino.getContext("2d", { willReadFrequently: true });
+  x1.imageSmoothingQuality = "high";
+  x1.drawImage(img1, 0, 0, w, h);
+  const [, x2] = novaTela(w, h);
+  /* Cobre o quadro da primeira, mantendo a proporção da segunda. */
+  const e = Math.max(w / img2.width, h / img2.height) * valor("escala") / 100;
+  const lw = img2.width * e, lh = img2.height * e;
+  x2.drawImage(img2, (w - lw) / 2 + w * valor("dx") / 100, (h - lh) / 2 + h * valor("dy") / 100, lw, lh);
+  const tab = criarTabela($("modo").value, valor("peso") / 100, valor("ev1"), valor("ev2"));
+  for (let y = 0; y < h; y += 256) {
+    const n = Math.min(256, h - y), a = x1.getImageData(0, y, w, n);
+    misturar(a.data, x2.getImageData(0, y, w, n).data, tab);
+    x1.putImageData(a, 0, y);
+  }
+}
+
+function desenhar() {
+  pedido = 0;
+  for (const i of document.querySelectorAll("input[type=range]"))
+    i.parentElement.querySelector("output").textContent = i.value.replace(".", ",") + i.dataset.un;
+  $("rotPeso").hidden = $("modo").value !== "media";
+  const [a, b] = fotos;
+  $("salvar").disabled = !(a && b) || salvando;
+  if (!a || !b) return;
+  tela.width = a.previa.width; tela.height = a.previa.height;
+  compor(tela, a.previa, b.previa, tela.width, tela.height);
+  tela.hidden = false; $("vazio").hidden = true;
+}
+const redesenhar = () => { pedido ||= requestAnimationFrame(desenhar); };
+
+async function carregar(indice, arquivo) {
+  if (!arquivo) return;
+  try {
+    const img = await createImageBitmap(arquivo);
+    const e = Math.min(1, LADO_PREVIA / Math.max(img.width, img.height));
+    const [previa, x] = novaTela(Math.round(img.width * e), Math.round(img.height * e));
+    x.drawImage(img, 0, 0, previa.width, previa.height);
+    img.close();
+    fotos[indice] = { arquivo, previa };
+    avisar(fotos[0] && fotos[1] ? "Arraste a imagem para mover a segunda foto." : "Falta a outra foto.");
+  } catch {
+    fotos[indice] = null;
+    avisar("Não consegui abrir essa foto. Use um JPEG; RAW precisa ser convertido antes.");
+  }
+  redesenhar();
+}
+
+async function salvar() {
+  salvando = true;
+  $("painel").inert = true;
+  avisar("Montando a foto…");
+  await new Promise(r => setTimeout(r, 30));
+  const [a, b] = fotos.map(f => f.arquivo);
+  let i1, i2;
+  try {
+    [i1, i2] = await Promise.all([createImageBitmap(a), createImageBitmap(b)]);
+    const { width: w, height: h } = i1, [c] = novaTela(w, h);
+    compor(c, i1, i2, w, h);
+    const blob = await new Promise(r => c.toBlob(r, "image/jpeg", 0.95));
+    if (!blob) throw new Error("sem memória");
+    const exif = extrairExif(new Uint8Array(await a.arrayBuffer()), w, h);
+    const partes = inserirExif(new Uint8Array(await blob.arrayBuffer()), exif);
+    const nome = s => s.replace(/\.[^.]*$/, "");
+    const link = document.createElement("a");
+    link.href = URL.createObjectURL(new Blob(partes, { type: "image/jpeg" }));
+    link.download = `DE_${nome(a.name)}_${nome(b.name)}.jpg`;
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(link.href), 60000);
+    avisar(`Salva em ${w} × ${h}.` + (exif ? "" : " A primeira foto não tinha dados EXIF para copiar."));
+  } catch {
+    avisar("Não consegui salvar. Feche outras abas para liberar memória e tente de novo.");
+  } finally {
+    i1?.close(); i2?.close();
+    salvando = false;
+    $("painel").inert = false;
+    redesenhar();
+  }
+}
+
+$("foto1").onchange = e => carregar(0, e.target.files[0]);
+$("foto2").onchange = e => carregar(1, e.target.files[0]);
+$("painel").oninput = redesenhar;
+$("painel").onsubmit = e => e.preventDefault();
+$("salvar").onclick = salvar;
+$("centrar").onclick = () => { $("dx").value = $("dy").value = 0; $("escala").value = 100; redesenhar(); };
+/* Só a soma de luz começa com um ponto a menos em cada foto, para não estourar. */
+$("modo").onchange = () => {
+  $("ev1").value = $("ev2").value = $("modo").value === "luz" ? -1 : 0;
+  redesenhar();
+};
+tela.onpointerdown = e => {
+  tela.setPointerCapture(e.pointerId);
+  const inicio = { x: e.clientX, y: e.clientY, dx: valor("dx"), dy: valor("dy") };
+  tela.onpointermove = m => {
+    $("dx").value = inicio.dx + 100 * (m.clientX - inicio.x) / tela.clientWidth;
+    $("dy").value = inicio.dy + 100 * (m.clientY - inicio.y) / tela.clientHeight;
+    redesenhar();
+  };
+};
+tela.onpointerup = tela.onpointercancel = () => { tela.onpointermove = null; };
+redesenhar();
+</script>
+</body>
+</html>

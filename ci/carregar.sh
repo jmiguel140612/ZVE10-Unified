@@ -82,6 +82,12 @@ menu() { # nome modulos modo esperado [biblioteca]
     local antes; antes=$(arquivos)
     rodar "${5-/libzvu.so}" menu/im.elf "$3"
     igual "menu, $1" "$SAIDA/$RC" "montou=1 $4/7"
+    if [ "$SAIDA/$RC" != "montou=1 $4/7" ] && [ -z "${DIAG-}" ]; then
+        DIAG=1 # uma vez basta: chamadas ao kernel feitas durante a falha
+        printf '0-\n' > "$E"
+        chroot "$R" /qemu -strace -cpu cortex-a9 -E LD_PRELOAD=/libzvu.so /usr/bin/menu/im.elf "$3" 2>&1 \
+            | grep -v 'nanosleep' | head -120 | cut -c1-200 | sed 's/^/diag /' || true
+    fi
     igual "menu, $1: nenhum arquivo novo" "$(arquivos)" "$antes"
 }
 menu "sem biblioteca" "" normal "$ORIGINAL" ""

@@ -1,14 +1,27 @@
 name: testes
-on: [push, pull_request]
+on:
+  push:
+    branches: [main]
+  pull_request:
 permissions:
   contents: read
 jobs:
-  verificador:
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
+  nucleo:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    container: debian:bookworm-20261218-slim@sha256:8fc23199a66929a35c183c2592c022cd5a99f07fd512fc0e1b9cee4b7329fe2c
+    defaults:
+      run:
+        shell: bash
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - run: apt-get update -q && apt-get install -yq --no-install-recommends git ca-certificates > /dev/null
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - run: git config --global --add safe.directory "$PWD"
+      - name: Ferramentas de versão fixa
+        run: sh ci/preparar.sh
+      - name: Compilar e testar
+        run: bash ci/tudo.sh saida
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
-          python-version: "3.12"
-      - run: python -m unittest discover -s testes -t . -v
+          name: libzvu-NAO-INSTALAR
+          path: saida

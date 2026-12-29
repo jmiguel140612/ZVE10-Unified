@@ -2,14 +2,14 @@
 
 Pesquisa para uma versão modular dos mods da comunidade para a **Sony ZV-E10 de primeira geração, firmware 2.03**.
 
-> **Nada aqui instala ou altera a câmera.** O projeto está na etapa 0: um verificador que roda só no computador. Nenhum módulo foi testado por nós em câmera real.
+> **Não instale nada daqui na câmera.** Tudo roda só no computador. Nada foi testado por nós em câmera real, nem o núcleo vazio.
 
 ## Estado
 
 | Etapa | Conteúdo | Situação |
 | --- | --- | --- |
 | 0 | Mapa de recursos e verificador de conflitos | pronta |
-| 1 | Base de compilação, com testes offline | a fazer |
+| 1 | Base de compilação, com testes offline | em andamento |
 | 2 | Backup completo da câmera | a fazer |
 | 3 | Recuperação por Pico testada | a fazer |
 | 4 | Núcleo vazio na câmera | a fazer |
@@ -31,11 +31,25 @@ python -m unittest discover -s testes -t .
 
 `verificar` termina com código 0 (sem conflito conhecido), 1 (reprovado) ou 2 (erro). **Aprovado não quer dizer seguro na câmera**: o mapa vem da leitura do código e pode não conter endereços calculados durante a execução.
 
+## Núcleo e compilação
+
+O núcleo em `nucleo/` é vazio de propósito: carrega, confere processo e firmware 2.03, conta partidas e entra em modo seguro após 3 falhas seguidas. Uma partida conta como boa depois de 60 segundos. Criar `/setting/zvu/DESLIGADO` o desativa.
+
+A compilação ocorre só no GitHub Actions, com compilador e pacotes de versão fixa. Cada envio passa por:
+
+1. testes do verificador e da lógica do núcleo;
+2. duas compilações, que precisam sair idênticas;
+3. checagem estrutural por lista fechada (`python -m zvu_check binario ARQUIVO`);
+4. carga real pela glibc 2.11.3 ARM em emulação, incluindo falhas simuladas.
+
+**O que isso não cobre:** o kernel, o hardware e o `im.elf` verdadeiro da câmera. A glibc do teste é 2.11.3; a da câmera, 2.11.2.
+
 ## Organização
 
 - `modulos/`: um manifesto por recurso, com o que ele altera, o que controla e as falhas conhecidas.
 - `mapa/`: identificação dos firmwares e endereços citados por mais de um projeto.
 - `ferramentas/`: gera o mapa a partir de clones locais.
+- `nucleo/` e `ci/`: o núcleo e os scripts que o compilam e testam.
 - `zvu_check/` e `testes/`: o verificador e seus testes.
 
 Níveis: **A** relatado em câmera sem falha básica em aberto; **B** funciona, com ressalvas; **C** só offline; **D** teórico.

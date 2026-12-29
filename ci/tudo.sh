@@ -1,0 +1,16 @@
+#!/bin/bash
+# Etapa 1 completa, dentro do contêiner. Uso: ci/tudo.sh PASTA_DE_SAIDA
+set -euo pipefail
+S=$1
+mkdir -p "$S"
+echo "== verificador"; python3 -m unittest discover -s testes -t . 2>&1 | tail -4
+echo "== logica do nucleo"
+gcc -std=gnu11 -Wall -Wextra -Werror -fsanitize=undefined,address nucleo/decisao.c nucleo/teste_decisao.c -o /tmp/teste
+/tmp/teste
+echo "== compilacao"; ci/construir.sh /tmp/a; cp -r . /tmp/copia; /tmp/copia/ci/construir.sh /tmp/b
+cmp /tmp/a/libzvu.so /tmp/b/libzvu.so && echo "duas compilacoes identicas"
+echo "== estrutura"; python3 -m zvu_check binario /tmp/a/libzvu.so
+arm-linux-gnueabi-readelf -hlWd --dyn-syms /tmp/a/libzvu.so
+echo "== carga com glibc 2.11"; ci/carregar.sh /tmp/a/libzvu.so
+cp /tmp/a/libzvu.so "$S/"
+(cd "$S" && sha256sum libzvu.so && wc -c libzvu.so)

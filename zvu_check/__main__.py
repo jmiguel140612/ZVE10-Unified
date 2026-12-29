@@ -3,7 +3,9 @@ from __future__ import annotations
 import argparse
 import sys
 from itertools import combinations
+from pathlib import Path
 
+from .elf import checar
 from .nucleo import (ManifestoInvalido, comparar, comparar_projetos, ler_mapa,
                      ler_modulos, verificar)
 
@@ -25,8 +27,17 @@ def main(argv: list[str] | None = None) -> int:
     v.add_argument("--firmware", default="2.03")
     s.add_parser("pares", help="mostra conflitos entre todos os pares de módulos")
     s.add_parser("projetos", help="compara os projetos originais entre si")
+    b = s.add_parser("binario", help="checa a estrutura do binário do núcleo")
+    b.add_argument("arquivo", type=Path)
     args = p.parse_args(argv)
     try:
+        if args.cmd == "binario":
+            problemas = checar(args.arquivo.read_bytes())
+            for x in problemas:
+                print(f"RECUSADO: {x}")
+            if not problemas:
+                print("Estrutura aceita. Isso não prova que o binário é seguro na câmera.")
+            return 1 if problemas else 0
         if args.cmd == "projetos":
             mapa = ler_mapa()
             for a, b in combinations(mapa["projetos"], 2):

@@ -1,0 +1,50 @@
+/* SPDX-License-Identifier: GPL-3.0-or-later */
+#include "decisao.h"
+
+static int iguais(const char *a, const char *b, long n)
+{
+    for (long i = 0; i < n; i++)
+        if (a[i] != b[i])
+            return 0;
+    return 1;
+}
+
+int zvu_e_processo_principal(const char *caminho, long n)
+{
+    static const char nome[] = "/im.elf";
+    const long k = (long)sizeof(nome) - 1;
+    return n >= k && iguais(caminho + n - k, nome, k);
+}
+
+int zvu_e_firmware_suportado(const char *texto, long n)
+{
+    static const char fw[] = ZVU_FIRMWARE;
+    const long k = (long)sizeof(fw) - 1;
+    while (n > k && (texto[n - 1] == '\n' || texto[n - 1] == '\r'))
+        n--;
+    return n == k && iguais(texto, fw, k);
+}
+
+int zvu_ler_contador(const char *texto, long n)
+{
+    if (n == 2 && texto[1] == '\n')
+        n = 1;
+    if (n != 1 || texto[0] < '0' || texto[0] > '9')
+        return ZVU_CONTADOR_INVALIDO;
+    return texto[0] - '0';
+}
+
+enum zvu_decisao zvu_decidir(int processo_ok, int firmware_ok, int desligado, int contador)
+{
+    if (!processo_ok)
+        return ZVU_OUTRO_PROCESSO;
+    if (!firmware_ok)
+        return ZVU_OUTRO_FIRMWARE;
+    if (desligado)
+        return ZVU_DESLIGADO;
+    if (contador == ZVU_CONTADOR_AUSENTE)
+        return ZVU_ATIVAR;
+    if (contador < 0)
+        return ZVU_CONTADOR_RUIM;
+    return contador >= ZVU_MAX_TENTATIVAS ? ZVU_MODO_SEGURO : ZVU_ATIVAR;
+}

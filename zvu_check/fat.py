@@ -1,4 +1,4 @@
-"""Leitor mínimo de FAT12/16/32, só leitura: um arquivo da pasta principal."""
+"""Leitor mínimo de FAT12/16/32, só leitura: um arquivo pelo caminho."""
 from __future__ import annotations
 
 import struct
@@ -7,8 +7,8 @@ from typing import BinaryIO
 MAXIMO = 64 * 1024 * 1024
 
 
-def ler_da_raiz(f: BinaryIO, inicio: int, nome: str) -> bytes | None:
-    """Conteúdo do arquivo, ou None se ele não existe. O nome precisa caber em 8.3."""
+def ler_arquivo(f: BinaryIO, inicio: int, caminho: str) -> bytes | None:
+    """Conteúdo do arquivo, ou None se ele não existe. Cada nome precisa caber em 8.3."""
     def ler(pos: int, n: int) -> bytes:
         f.seek(inicio + pos)
         b = f.read(n)
@@ -57,16 +57,28 @@ def ler_da_raiz(f: BinaryIO, inicio: int, nome: str) -> bytes | None:
         pasta = cadeia(struct.unpack_from("<I", s, 44)[0], None)
     else:
         pasta = ler(ini_raiz, raiz * 32)
+    *pastas, arquivo = caminho.split("/")
+    for nome in pastas:
+        if (achado := _procurar(pasta, nome, True)) is None:
+            return None
+        pasta = cadeia(achado[0], None)
+    if (achado := _procurar(pasta, arquivo, False)) is None:
+        return None
+    if achado[1] > MAXIMO:
+        raise ValueError("arquivo grande demais")
+    return cadeia(*achado)
+
+
+def _procurar(pasta: bytes, nome: str, quer_pasta: bool) -> tuple[int, int] | None:
+    """(primeiro grupo, tamanho)"""
     base, _, ext = nome.upper().partition(".")
     curto = f"{base:<8}{ext:<3}".encode("ascii")
     for p in range(0, len(pasta), 32):
         e = pasta[p:p + 32]
         if e[0] == 0:
             break
-        # 0x18 = rótulo do volume, pasta ou pedaço de nome longo.
-        if e[:11] == curto and not e[11] & 0x18:
+        # 0x08 = rótulo do volume ou pedaço de nome longo; 0x10 = pasta.
+        if e[:11] == curto and e[11] & 0x18 == (0x10 if quer_pasta else 0):
             alto, baixo, tam = struct.unpack("<H4xHI", e[20:32])
-            if tam > MAXIMO:
-                raise ValueError("arquivo grande demais")
-            return cadeia((alto << 16 if bits == 32 else 0) | baixo, tam)
+            return alto << 16 | baixo, tam
     return None

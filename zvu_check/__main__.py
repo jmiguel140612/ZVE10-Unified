@@ -9,6 +9,7 @@ from pathlib import Path
 from .backup import conferir, ler_particoes
 from .bibliotecas import conferir_bibliotecas, conferir_dupla, ler_libmpr, regra_dupla
 from .elf import checar
+from .instalar import Falhou, Recusado, camera_do_backup, ensaiar
 from .nucleo import (ManifestoInvalido, comparar, comparar_projetos, ler_mapa,
                      ler_modulos, verificar)
 
@@ -40,6 +41,9 @@ def main(argv: list[str] | None = None) -> int:
     lib.add_argument("pasta", type=Path)
     dup = s.add_parser("dupla", help="confere no backup os pontos que a dupla exposição de 24 MP usa")
     dup.add_argument("pasta", type=Path)
+    ens = s.add_parser("ensaiar", help="simula instalar e remover o núcleo com os arquivos de um backup")
+    ens.add_argument("pasta", type=Path)
+    ens.add_argument("biblioteca", type=Path)
     args = p.parse_args(argv)
     try:
         if args.cmd == "binario":
@@ -81,6 +85,14 @@ def main(argv: list[str] | None = None) -> int:
                 print("REPROVADO. A dupla exposição de 24 MP não serve para esta câmera.")
                 return 1
             print("Os pontos internos são os esperados. Isso não prova que a função é estável.")
+            return 0
+        if args.cmd == "ensaiar":
+            try:
+                ensaiar(camera_do_backup(args.pasta), args.biblioteca.read_bytes())
+            except (Recusado, Falhou) as e:
+                print(f"REPROVADO: {e}")
+                return 1
+            print("Ensaio aprovado: instalou, ligou e voltou ao original na simulação.")
             return 0
         if args.cmd == "projetos":
             mapa = ler_mapa()

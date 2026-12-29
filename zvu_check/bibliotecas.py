@@ -7,7 +7,7 @@ from pathlib import Path
 
 from .backup import Particao, ler_particoes
 from .ext2 import Ext2
-from .fat import ler_da_raiz
+from .fat import ler_arquivo
 from .nucleo import RAIZ
 
 
@@ -46,7 +46,7 @@ def regra_dupla(firmware: str = "2.03") -> dict:
 def conferir_dupla(pasta: Path, sistema: Particao, regra: dict, libmpr: bytes | None) -> dict[str, str]:
     """Confere os pontos internos que a dupla exposição de 24 MP usa."""
     with (pasta / "nflasha.read1.bin").open("rb") as f:
-        nucleo = ler_da_raiz(f, sistema.inicio, "av-cam.bin")
+        nucleo = ler_arquivo(f, sistema.inicio, "av-cam.bin")
 
     def estado(dados: bytes | None, igual) -> str:
         return "ausente" if dados is None else "igual" if igual(dados) else "diferente"

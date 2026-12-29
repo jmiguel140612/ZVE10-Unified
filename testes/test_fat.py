@@ -10,7 +10,7 @@ from pathlib import Path
 
 from zvu_check.backup import Particao
 from zvu_check.bibliotecas import conferir_dupla
-from zvu_check.fat import ler_da_raiz
+from zvu_check.fat import ler_arquivo
 
 
 def fat16(dados: bytes) -> bytearray:
@@ -38,21 +38,21 @@ class Fat(unittest.TestCase):
     def test_leitura(self):
         dados = os.urandom(5000)
         f = io.BytesIO(bytes(4096) + fat16(dados))
-        self.assertEqual(ler_da_raiz(f, 4096, "av-cam.bin"), dados)
-        self.assertIsNone(ler_da_raiz(f, 4096, "outro.bin"))
-        self.assertIsNone(ler_da_raiz(f, 4096, "sistema"))
+        self.assertEqual(ler_arquivo(f, 4096, "av-cam.bin"), dados)
+        self.assertIsNone(ler_arquivo(f, 4096, "outro.bin"))
+        self.assertIsNone(ler_arquivo(f, 4096, "sistema"))
 
     def test_invalidos(self):
         for b in (b"", bytes(4096), os.urandom(300)):
             with self.assertRaises(ValueError):
-                ler_da_raiz(io.BytesIO(b), 0, "a.bin")
+                ler_arquivo(io.BytesIO(b), 0, "a.bin")
         s = fat16(os.urandom(5000))
         with self.assertRaises(ValueError):
-            ler_da_raiz(io.BytesIO(s[:12000]), 0, "av-cam.bin")
+            ler_arquivo(io.BytesIO(s[:12000]), 0, "av-cam.bin")
         for i in range(2, 13):  # todos os grupos apontam para fora do disco
             struct.pack_into("<H", s, 512 + 2 * i, 60000)
         with self.assertRaises(ValueError):
-            ler_da_raiz(io.BytesIO(s), 0, "av-cam.bin")
+            ler_arquivo(io.BytesIO(s), 0, "av-cam.bin")
 
     @unittest.skipUnless(shutil.which("mkfs.fat") and shutil.which("mcopy"),
                          "precisa de dosfstools e mtools (roda no GitHub Actions)")
@@ -66,10 +66,17 @@ class Fat(unittest.TestCase):
                 (t / "img").write_bytes(bytes(mib << 20))
                 subprocess.run(["mkfs.fat", "-F", str(bits), "-s", str(grupo), t / "img"],
                                check=True, capture_output=True)
+                subprocess.run(["mmd", "-i", t / "img", "::mode"], check=True, capture_output=True)
+                (t / "dmode").write_bytes(b"3\n")
+                subprocess.run(["mcopy", "-i", t / "img", t / "dmode", "::mode/dmode"], check=True)
                 for n in ("nome comprido de outro arquivo.txt", "av-cam.bin"):
                     subprocess.run(["mcopy", "-i", t / "img", t / n, "::"], check=True, capture_output=True)
                 with (t / "img").open("rb") as f:
-                    self.assertTrue(ler_da_raiz(f, 0, "av-cam.bin") == dados)
+                    self.assertTrue(ler_arquivo(f, 0, "av-cam.bin") == dados)
+                    self.assertEqual(ler_arquivo(f, 0, "mode/dmode"), b"3\n")
+                    self.assertIsNone(ler_arquivo(f, 0, "mode/preload"))
+                    self.assertIsNone(ler_arquivo(f, 0, "nada/dmode"))
+                    self.assertIsNone(ler_arquivo(f, 0, "mode"))
 
 
 class Dupla(unittest.TestCase):

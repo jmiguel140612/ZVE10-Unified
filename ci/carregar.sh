@@ -61,6 +61,13 @@ for i in 1 2 3; do rodar /libzvu.so im.elf 0; caso "partida $i" "${i}A"; done
 rodar /libzvu.so im.elf 0; caso "partida 4, modo seguro" 3A
 igual "nenhum arquivo criado ou aumentado" "$(arquivos)" "setting/zvu/estado:3 "
 
+# Formato exato que o instalador grava: a primeira biblioteca não existe na câmera.
+limpar; cp "$SO" "$R/setting/zvu/libzvu.so"
+rodar /usr/tool/libmcheckb.so:/setting/zvu/libzvu.so im.elf 0
+SAIDA=$(tail -n1 <<< "$SAIDA"); caso "lista do instalador" 1A
+rodar $'/usr/tool/libmcheckb.so:/setting/zvu/libzvu.so\n' im.elf 0
+SAIDA=$(tail -n1 <<< "$SAIDA"); caso "lista com quebra de linha no fim: não carrega, mas liga" 1A
+
 limpar; rodar /libzvu.so outro.elf 0; caso "outro processo" 0-
 limpar; echo 30110_05.2025031501 > "$R/version.txt"; rodar /libzvu.so im.elf 0; caso "firmware 2.02" 0-
 limpar; rm "$R/version.txt"; rodar /libzvu.so im.elf 0; caso "sem version.txt" 0-

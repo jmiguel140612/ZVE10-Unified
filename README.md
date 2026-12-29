@@ -20,6 +20,7 @@ Pesquisa para uma versão modular dos mods da comunidade para a **Sony ZV-E10 de
 - [01-auditoria-e-arquitetura.md](01-auditoria-e-arquitetura.md): análise dos projetos, riscos e arquitetura.
 - [02-backup-e-recuperacao.md](02-backup-e-recuperacao.md): como salvar a câmera antes e recuperá-la depois.
 - [03-fusao.md](03-fusao.md): o que foi integrado de cada projeto e a comparação das duplas exposições.
+- [04-instalacao.md](04-instalacao.md): como o núcleo entrará na partida e o que a simulação mostrou.
 
 ## Usar o verificador
 
@@ -33,6 +34,7 @@ python -m zvu_check projetos
 python -m zvu_check backup PASTA
 python -m zvu_check bibliotecas PASTA
 python -m zvu_check dupla PASTA
+python -m zvu_check ensaiar PASTA LIBZVU
 python -m unittest discover -s testes -t .
 ```
 

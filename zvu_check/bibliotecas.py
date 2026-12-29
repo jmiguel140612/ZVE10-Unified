@@ -74,6 +74,33 @@ def gerar_impressoes(pasta: Path) -> str:
     return texto_impressoes(nucleo, regra["base"], regra["funcoes"])
 
 
+def regra_botao() -> dict[str, list[int]]:
+    return tomllib.loads((RAIZ / "mapa" / "botao_dupla.toml").read_text(encoding="utf-8"))
+
+
+def gerar_impressoes_lib(pasta: Path) -> str:
+    regra = regra_botao()
+    usr = next(p for p in ler_particoes() if p.nome == "nflasha15")
+    with (pasta / "nflasha.read1.bin").open("rb") as f:
+        fs = Ext2(f, usr.inicio)
+        libs = {c[4:]: fs.conteudo(i) for c, i in fs.arquivos() if c[:4] == "lib/" and c[4:] in regra}
+    return texto_impressoes_lib(libs, regra)
+
+
+def texto_impressoes_lib(libs: dict[str, bytes], regra: dict[str, list[int]]) -> str:
+    linhas = []
+    for n, (nome, posicoes) in enumerate(regra.items()):
+        for p in posicoes:
+            inicio = p & ~1
+            trecho = libs.get(nome, b"")[inicio:inicio + 16]
+            if len(trecho) != 16 or not any(trecho):
+                raise ValueError(f"ponto ausente ou vazio em {nome}: {p:#x}")
+            linhas.append(f"    {{ {n}u, {p:#010x}u, {zlib.crc32(trecho):#010x}u }},")
+    return ("/* Gerado por: python -m zvu_check impressoes */\n"
+            "static const ImpressaoLib impressoes_lib[] = {\n" + "\n".join(linhas) +
+            f"\n}};\n#define N_IMPRESSOES_LIB {len(linhas)}u\n")
+
+
 def texto_impressoes(nucleo: bytes, base: int, funcoes: list[int]) -> str:
     linhas = []
     for e in funcoes:

@@ -7,7 +7,7 @@ from itertools import combinations
 from pathlib import Path
 
 from .backup import conferir, ler_particoes
-from .bibliotecas import conferir_bibliotecas, conferir_dupla, gerar_impressoes, ler_libmpr, regra_dupla
+from .bibliotecas import conferir_bibliotecas, conferir_dupla, gerar_impressoes, gerar_impressoes_lib, ler_libmpr, regra_dupla
 from .elf import checar
 from .instalar import Falhou, Recusado, camera_do_backup, ensaiar
 from .nucleo import (ManifestoInvalido, comparar, comparar_projetos, ler_mapa,
@@ -89,7 +89,8 @@ def main(argv: list[str] | None = None) -> int:
             print("Os pontos internos são os esperados. Isso não prova que a função é estável.")
             return 0
         if args.cmd == "impressoes":
-            print(gerar_impressoes(args.pasta), end="")
+            print("/* ==== nucleo/dupla/impressoes.h ==== */\n" + gerar_impressoes(args.pasta))
+            print("/* ==== nucleo/impressoes_lib.h ==== */\n" + gerar_impressoes_lib(args.pasta), end="")
             return 0
         if args.cmd == "ensaiar":
             try:

@@ -182,6 +182,28 @@ class MapaDupla(unittest.TestCase):
         no_motor = sorted(int(x, 16) for x in re.findall(r"END_\w+ = (0x\w+)", c))
         self.assertEqual(no_motor, sorted(regra_dupla()["funcoes"]))
 
+    def test_pontos_do_botao_batem_com_o_codigo(self):
+        from zvu_check.bibliotecas import regra_botao
+        c = (RAIZ / "nucleo/mod_dupla.c").read_text(encoding="utf-8")
+        r = regra_botao()
+        self.assertEqual(list(r), re.findall(r'"/usr/lib/([^"]+)"', c))
+        for nome, prefixo in (("libObj.so", "OBJ"), ("viewUnified2.so", "VIEW"), ("libmpr.so", "MPR")):
+            no_codigo = [int(x, 16) for x in re.findall(prefixo + r"_\w+ = (0x\w+)", c)]
+            if prefixo == "VIEW":
+                lista = c.split("telas[] = {")[1].split("}")[0]
+                no_codigo += [int(x, 16) for x in re.findall(r"0x\w+", lista)]
+            self.assertEqual(no_codigo, r[nome])
+
+    def test_impressoes_das_bibliotecas(self):
+        import zlib
+        from zvu_check.bibliotecas import texto_impressoes_lib
+        dados = bytes(range(64))
+        t = texto_impressoes_lib({"a": dados, "b": dados}, {"a": [0], "b": [0x11]})
+        self.assertIn(f"{{ 1u, 0x00000011u, {zlib.crc32(dados[16:32]):#010x}u }}", t)
+        for ruim in ({"c": [0]}, {"a": [0x33]}):
+            with self.assertRaises(ValueError):
+                texto_impressoes_lib({"a": dados}, ruim)
+
     def test_impressoes(self):
         import zlib
         from zvu_check.bibliotecas import texto_impressoes

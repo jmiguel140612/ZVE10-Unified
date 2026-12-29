@@ -23,4 +23,10 @@ echo "vem do kernel: $FALTAM"
 [ "$FALTAM" = "__aeabi_uidiv kallsyms_lookup_name " ] || { echo "dependência inesperada"; exit 1; }
 [ "$($P-readelf -SW "$K" | grep -o 'this_module.*' | grep -oE '00013c')" = 00013c ] || { echo "struct module errada"; exit 1; }
 if $P-objdump -d "$K" | grep -E '\b(v(ldr|str|mov|push|pop)|fld|fst)'; then echo "usa ponto flutuante"; exit 1; fi
+# Fecho que o núcleo confere antes de carregar, contra cópia cortada ou corrompida.
+python3 - "$K" <<'FIM'
+import pathlib, sys, zlib
+p = pathlib.Path(sys.argv[1]); d = p.read_bytes()
+p.write_bytes(d + b"ZVU1" + zlib.crc32(d).to_bytes(4, "little"))
+FIM
 wc -c "$K"

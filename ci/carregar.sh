@@ -1,9 +1,9 @@
 #!/bin/bash
 # Carrega o binário com a glibc 2.11.3 ARM (a câmera usa 2.11.2), em emulação.
-# Uso: ci/carregar.sh libzvu.so. Roda como root em contêiner descartável.
+# Uso: ci/carregar.sh libzvu.so libzvu_teste.so zvu_dupla.ko. Roda como root em contêiner descartável.
 # Não reproduz o kernel nem o hardware da câmera.
 set -euo pipefail
-SO=$(readlink -f "$1")
+SO=$(readlink -f "$1"); SO_TESTE=$(readlink -f "$2"); KO=$(readlink -f "$3")
 AQUI=$(cd "$(dirname "$0")" && pwd)
 T=$(mktemp -d)
 R=$T/raiz
@@ -21,6 +21,7 @@ trap 'umount "$R/proc"' EXIT
 dpkg-deb -x "$T/libc6.deb" "$R"
 cp "$(command -v qemu-arm-static)" "$R/qemu"
 cp "$SO" "$R/libzvu.so"
+cp "$SO_TESTE" "$R/teste.so"
 
 programa() { # fonte destino
     $CC -march=armv7-a -marm -mfloat-abi=soft -O1 -fno-pie -no-pie -fno-builtin \
@@ -30,6 +31,7 @@ programa() { # fonte destino
 programa "$AQUI/im_teste.c" "$R/usr/bin/im.elf"
 mkdir -p "$R/usr/bin/menu" "$R/usr/lib"
 programa "$AQUI/im_menu.c" "$R/usr/bin/menu/im.elf"
+mkdir "$R/usr/bin/dupla"; programa "$AQUI/im_dupla.c" "$R/usr/bin/dupla/im.elf"
 cp "$R/usr/bin/im.elf" "$R/usr/bin/outro.elf"
 # Controle: precisa de um símbolo que não existe. O carregador tem de recusar.
 echo 'extern int zvu_nao_existe; int *p = &zvu_nao_existe;' > "$T/ruim.c"
@@ -113,5 +115,31 @@ menu "firmware com bytes diferentes na montagem: não age" 'exposicao=1\n' init 
 limpar; printf "$TODOS" > "$R/setting/zvu/modulos"; printf '3A\n' > "$E"
 rodar /libzvu.so menu/im.elf normal; igual "menu, modo seguro desliga os módulos" "$SAIDA/$RC" "montou=1 $ORIGINAL/7"
 limpar; printf "$TODOS" > "$R/setting/zvu/modulos"; rodar /libzvu.so im.elf 0; caso "módulos ligados, bibliotecas ausentes" 1A
+
+# Botão e aba da dupla exposição, com a câmera imitada por im_dupla.c. O motor é falso
+# aqui; o verdadeiro é testado em ci/dupla.sh.
+ulimit -n 40000 || true
+SEM="abas=6 raiz=1 redesenho=1 titulo= popup=9 menu=11 video=11 outro=11 lixeira=11/0 foto=0 cancela=11/0 cargas=0 popups=1"
+ABA="abas=7 raiz=1 redesenho=1 titulo=ZVE10 Unified popup=9 menu=11 video=11 outro=11"
+NOMES="[Dupla exposição|Modo de mistura|Repetir sempre]"
+dupla() { # nome biblioteca modulos modo esperado
+    printf "$3" > "$R/setting/zvu/modulos"; printf '0-\n' > "$E"
+    local antes; antes=$(cd "$R" && find setting -type f -printf '%p:%s ' | sort)
+    rodar "$2" dupla/im.elf "$4"
+    igual "dupla, $1" "$SAIDA/$RC" "$5/7"
+    igual "dupla, $1: nenhum arquivo novo" "$(cd "$R" && find setting -type f -printf '%p:%s ' | sort)" "$antes"
+}
+limpar; cp "$KO" "$R/setting/zvu/zvu_dupla.ko"; head -c 17284 /dev/zero | tr '\0' Z > "$R/setting/zvu/mistura.bin"
+dupla "desligada" /teste.so 'dupla=0\n' normal "$SEM"
+dupla "biblioteca real, sem as impressões do backup: não age" /libzvu.so 'dupla=1\n' normal "$SEM"
+dupla "bytes diferentes: não age" /teste.so 'dupla=1\n' bytes "$SEM"
+dupla "completa" /teste.so 'dupla=1\n' normal "$ABA lixeira=00/1 foto=256 cancela=00/0 $NOMES liga=0/1/Ligada modo=2/Clarear repetir=1/Sim desliga=0/Desligada outra_aba=Sony cargas=1 popups=1"
+RECUSA="$ABA lixeira=00/0 foto=0 cancela=00/0 $NOMES liga=0/0"
+RESTO="modo=0/Clarear repetir=0/Sim desliga=0"
+dupla "em RAW: recusa e explica" /teste.so 'dupla=1\n' raw "$RECUSA/Use só JPEG $RESTO/Use só JPEG outra_aba=Sony cargas=0 popups=1"
+head -c 9000 "$KO" > "$R/setting/zvu/zvu_dupla.ko"
+dupla "motor cortado: não carrega" /teste.so 'dupla=1\n' normal "$RECUSA/Arquivo ausente $RESTO/Arquivo ausente outra_aba=Sony cargas=0 popups=1"
+cp "$KO" "$R/setting/zvu/zvu_dupla.ko"; rm "$R/setting/zvu/mistura.bin"
+dupla "sem o programa da mistura: não arma" /teste.so 'dupla=1\n' normal "$RECUSA/Arquivo ausente $RESTO/Arquivo ausente outra_aba=Sony cargas=1 popups=1"
 
 [ "$FALHAS" -eq 0 ] && echo "carga: tudo certo" || { echo "carga: $FALHAS falha(s)"; exit 1; }

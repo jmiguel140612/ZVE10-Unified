@@ -40,6 +40,7 @@ unsigned zvu_ler_modulos(const char *texto, long n)
         { "exposicao=", 10, ZVU_MOD_EXPOSICAO },
         { "trava_awb=", 10, ZVU_MOD_TRAVA_AWB },
         { "mfnr=", 5, ZVU_MOD_MFNR },
+        { "dupla=", 6, ZVU_MOD_DUPLA },
     };
     unsigned ligados = 0, vistos = 0;
     if (n >= ZVU_TAM_MODULOS)

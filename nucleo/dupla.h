@@ -1,0 +1,28 @@
+/* SPDX-License-Identifier: GPL-3.0-or-later
+ * Entre o botão da dupla exposição (mod_dupla.c) e a aba do menu (mod_menu.c). */
+#ifndef ZVU_DUPLA_H
+#define ZVU_DUPLA_H
+#include <stdint.h>
+
+enum { ZVU_L_OBJ, ZVU_L_VIEW, ZVU_L_MPR, ZVU_N_LIBS };
+
+/* Resultado de alternar: pronta, ou por que não ligou. */
+enum { ZVU_DUPLA_OK, ZVU_DUPLA_SO_FOTO, ZVU_DUPLA_SO_JPEG, ZVU_DUPLA_SO_UNICA,
+       ZVU_DUPLA_INTERVALO, ZVU_DUPLA_SORRISO, ZVU_DUPLA_FALTA, ZVU_DUPLA_ERRO, ZVU_DUPLA_REINICIAR };
+
+#pragma GCC visibility push(hidden)
+extern uint32_t zvu_dupla_modo, zvu_dupla_continua;
+int zvu_dupla_alternar(void);
+int zvu_dupla_armada(void);
+void zvu_dupla_ajustar(void);
+
+/* Troca de palavras em código ou dados de uma biblioteca carregada. */
+typedef struct { uint32_t onde; const uint32_t *original, *novo; uint32_t n; } ZvuTroca;
+uint32_t zvu_fn(uint32_t lib, uint32_t posicao);
+int zvu_iguais(const ZvuTroca *t);
+int zvu_trocar(const ZvuTroca *t);
+int zvu_desviar(uint32_t onde, const uint32_t original[2], void (*destino)(void));
+
+int zvu_menu_instalar(uint32_t view);
+#pragma GCC visibility pop
+#endif

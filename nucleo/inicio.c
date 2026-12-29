@@ -90,7 +90,10 @@ __attribute__((visibility("default"))) void zvu_inicio(void)
     if (zvu_sys(S_SIGPROCMASK, 2 /* SIG_SETMASK */, P(todos), P(antes), 8) != 0)
         return;
     /* Sem o vigia a partida nunca seria confirmada; então nenhum módulo liga. */
-    if (zvu_criar_thread(pilha + sizeof(pilha), zvu_vigia) > 0 && modulos)
+    if (zvu_criar_thread(pilha + sizeof(pilha), zvu_vigia) > 0 && modulos) {
         zvu_exposicao_iniciar(modulos);
+        if (modulos & ZVU_MOD_DUPLA)
+            zvu_dupla_iniciar();
+    }
     zvu_sys(S_SIGPROCMASK, 2, P(antes), 0, 8);
 }

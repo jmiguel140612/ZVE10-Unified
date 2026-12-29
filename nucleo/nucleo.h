@@ -10,5 +10,6 @@ long zvu_sys6(long n, long a, long b, long c, long d, long e, long f);
 long zvu_criar_thread(void *topo_da_pilha, void (*funcao)(void));
 
 void zvu_exposicao_iniciar(unsigned modulos);
+void zvu_dupla_iniciar(void);
 
 #endif

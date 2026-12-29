@@ -1,0 +1,263 @@
+/* SPDX-License-Identifier: GPL-3.0-or-later
+ *
+ * Aba "ZVE10 Unified" no menu da câmera, depois das seis da Sony. OK numa linha
+ * troca o valor na hora, sem abrir outra tela.
+ *
+ * O formato dos itens e os três pontos de entrada vêm de
+ * dino2048/ZV-E10-Custom-LUT@80c00a6 (style_menu/payload.c e zvc_boot/sd_update.c).
+ * Diferença: os itens ficam na memória da nossa biblioteca, sem usar espaço vazio
+ * dentro das bibliotecas da Sony.
+ */
+#include <stdint.h>
+#include "nucleo.h"
+#include "dupla.h"
+
+typedef uint32_t u32;
+typedef int32_t i32;
+
+/* Item de menu da Sony. */
+typedef struct Item {
+    void **vtable;
+    struct Item **filhos;
+    i32 n_filhos;
+    void *props;
+    struct Item *pai;
+    u32 nivel;
+    i32 escolhido;
+    u32 ordem, serie, estado;
+} Item;
+_Static_assert(sizeof(void *) != 4 || sizeof(Item) == 0x28, "formato do item");
+
+enum { VIEW_RAIZ = 0x861ee8, VIEW_OK = 0x86292c, VIEW_DESENHO = 0x8629f8,
+       OBJ_TEXTO = 0x0011573f };
+enum { MENU_RAIZ = 0x186ac, MENU_TITULO = 0x5470, MENU_LINHA = 0x9350, LINHA_PASSO = 0x1118,
+       LINHA_NOME = 0x7c8, LINHA_VALOR = 0xb60 };
+enum { RES_PERSONALIZADO = 0x0204e0de, RES_DESLIGADO = 0x0204e970 };
+
+enum { L_DUPLA, L_MODO, L_CONTINUA, N_LINHAS };
+
+extern void zvu_desvio_raiz(void), zvu_desvio_ok(void), zvu_desvio_desenho(void);
+extern void zvu_desenho_original(u32 menu, u32 opcoes);
+__attribute__((visibility("hidden"))) u32 zvu_volta_raiz, zvu_volta_raiz_nula, zvu_volta_ok, zvu_volta_desenho;
+
+#define N_VT 72
+static void *vt[N_VT];
+static Item aba, pagina, linhas[N_LINHAS], opcao;
+static Item *da_aba[1], *da_pagina[N_LINHAS], *da_linha[2], *da_raiz[7];
+static Item *aba6;
+static int resultado = ZVU_DUPLA_OK;
+
+static int zero(void) { return 0; }
+static int um(void) { return 1; }
+static int nosso(const Item *i) { return i == &aba || i == &pagina || i == &opcao || (i >= linhas && i < linhas + N_LINHAS); }
+
+static int contar(Item *i, i32 *n) { *n = i->n_filhos; return 1; }
+static int filho(Item *i, i32 k, Item **saida)
+{
+    int ok = k >= 1 && k <= i->n_filhos;
+    *saida = ok ? i->filhos[k - 1] : 0;
+    return ok;
+}
+static i32 atual(const Item *i)
+{
+    return i->escolhido >= 1 && i->escolhido <= i->n_filhos ? i->escolhido : 1;
+}
+static int filho_atual(Item *i, Item **saida) { return filho(i, atual(i), saida); }
+static int indice_atual(Item *i, i32 *n) { *n = atual(i); return 1; }
+static int desativado(Item *i, uint8_t *saida) { (void)i; if (saida) *saida = 0; return 0; }
+
+static int prop_int(Item *i, i32 p, i32 *saida)
+{
+    if (p == 11) { /* 2: linha com valor à direita */
+        *saida = i >= linhas && i < linhas + N_LINHAS ? 2 : 0;
+        return 1;
+    }
+    if (p == 12 && i != &aba && i != &pagina) {
+        *saida = 0;
+        return 1;
+    }
+    if (i == &aba)
+        return ((int (*)(Item *, i32, i32 *))aba6->vtable[23])(aba6, p, saida);
+    return 0;
+}
+
+static int prop_recurso(Item *i, i32 p, u32 *saida)
+{
+    /* Ícone da aba: o mesmo da sexta, de configurações. */
+    if (i == &aba && p >= 29 && p <= 31)
+        return ((int (*)(Item *, i32, u32 *))aba6->vtable[32])(aba6, p, saida);
+    if (p == 0 || (p == 2 && i != &aba && i != &pagina)) {
+        *saida = i == &opcao ? RES_DESLIGADO : RES_PERSONALIZADO;
+        return 1;
+    }
+    return 0;
+}
+
+/* A escolha é feita em zvu_menu_ok; o caminho da Sony não pode gravar nada aqui. */
+static void *selecionar_original;
+static int selecionar(Item *i)
+{
+    if (i == &aba || i == &pagina)
+        return ((int (*)(Item *))selecionar_original)(i);
+    return 1;
+}
+static void *por_indice_original, *por_serie_original;
+static int por_indice(Item *i, i32 k)
+{
+    if (i >= linhas && i < linhas + N_LINHAS)
+        return 1;
+    return ((int (*)(Item *, i32))por_indice_original)(i, k);
+}
+static int por_serie(Item *i, i32 k)
+{
+    if (i >= linhas && i < linhas + N_LINHAS)
+        return 1;
+    return ((int (*)(Item *, i32))por_serie_original)(i, k);
+}
+
+static void montar(Item *raiz)
+{
+    for (int i = 0; i < N_VT; i++)
+        vt[i] = i < 65 ? raiz->vtable[i] : (void *)zero;
+    selecionar_original = vt[46];
+    por_indice_original = vt[47];
+    por_serie_original = vt[48];
+    vt[4] = (void *)contar;
+    vt[9] = (void *)filho;
+    vt[10] = (void *)filho_atual;
+    vt[12] = (void *)indice_atual;
+    vt[23] = (void *)prop_int;
+    vt[26] = vt[29] = (void *)zero;
+    vt[32] = (void *)prop_recurso;
+    vt[35] = (void *)um;
+    vt[40] = (void *)desativado;
+    vt[46] = (void *)selecionar;
+    vt[47] = (void *)por_indice;
+    vt[48] = (void *)por_serie;
+
+    aba = (Item){ vt, da_aba, 1, 0, raiz, 2, 1, 7, 7, 1 };
+    pagina = (Item){ vt, da_pagina, N_LINHAS, 0, &aba, 3, 1, 1, 1, 1 };
+    opcao = (Item){ vt, 0, 0, 0, &linhas[0], 5, 1, 1, 1, 2 };
+    da_aba[0] = &pagina;
+    da_linha[0] = da_linha[1] = &opcao;
+    for (u32 i = 0; i < N_LINHAS; i++) {
+        linhas[i] = (Item){ vt, da_linha, 2, 0, &pagina, 4, 1, i + 1, i + 1, 1 };
+        da_pagina[i] = &linhas[i];
+    }
+}
+
+/* O menu recebeu sua árvore de itens: acrescenta a nossa aba. */
+__attribute__((used, visibility("hidden"))) void zvu_menu_raiz(u32 menu, Item *raiz)
+{
+    (void)menu;
+    if (!raiz || !raiz->vtable || !raiz->filhos)
+        return;
+    if (raiz->filhos != da_raiz) {
+        if (raiz->n_filhos != 6)
+            return; /* outra ferramenta já mudou as abas */
+        for (int i = 0; i < 6; i++)
+            da_raiz[i] = raiz->filhos[i];
+        aba6 = da_raiz[5];
+        montar(raiz);
+        da_raiz[6] = &aba;
+        raiz->filhos = da_raiz;
+    }
+    aba.pai = raiz;
+    raiz->n_filhos = 7;
+}
+
+static void escrever(u32 rotulo, const char *texto)
+{
+    ((void (*)(u32, const char *))(uintptr_t)zvu_fn(ZVU_L_OBJ, OBJ_TEXTO))(rotulo, texto);
+}
+
+static const char *valor(int linha)
+{
+    static const char modos[7][24] = { "Somar", "Média", "Clarear", "Escurecer",
+                                       "Tela", "Multiplicar", "Média ponderada" };
+    static const char motivos[][28] = {
+        [ZVU_DUPLA_OK] = "Desligada", [ZVU_DUPLA_SO_FOTO] = "Use o modo foto",
+        [ZVU_DUPLA_SO_JPEG] = "Use só JPEG", [ZVU_DUPLA_SO_UNICA] = "Use disparo único",
+        [ZVU_DUPLA_INTERVALO] = "Pare o intervalo", [ZVU_DUPLA_SORRISO] = "Desligue o sorriso",
+        [ZVU_DUPLA_FALTA] = "Arquivo ausente", [ZVU_DUPLA_ERRO] = "Não iniciou",
+        [ZVU_DUPLA_REINICIAR] = "Reinicie a câmera" };
+    if (linha == L_MODO)
+        return modos[zvu_dupla_modo % 7];
+    if (linha == L_CONTINUA)
+        return zvu_dupla_continua ? "Sim" : "Não";
+    return zvu_dupla_armada() ? "Ligada" : motivos[resultado];
+}
+
+static u32 rotulo(u32 menu, int linha, u32 qual) { return menu + MENU_LINHA + (u32)linha * LINHA_PASSO + qual; }
+
+__attribute__((used, visibility("hidden"))) void zvu_menu_desenho(u32 menu, u32 opcoes)
+{
+    static const char nomes[N_LINHAS][24] = { "Dupla exposição", "Modo de mistura", "Repetir sempre" };
+    Item *raiz = menu ? *(Item **)(uintptr_t)(menu + MENU_RAIZ) : 0;
+    int minha = raiz && raiz->filhos == da_raiz;
+    if (minha)
+        raiz->n_filhos = 7;
+    zvu_desenho_original(menu, opcoes);
+    if (!minha || raiz->escolhido != 7)
+        return;
+    escrever(menu + MENU_TITULO, "ZVE10 Unified");
+    for (int i = 0; i < N_LINHAS; i++) {
+        escrever(rotulo(menu, i, LINHA_NOME), nomes[i]);
+        escrever(rotulo(menu, i, LINHA_VALOR), valor(i));
+    }
+}
+
+/* OK numa linha. Devolve 1 quando a linha é nossa e o toque já foi tratado. */
+__attribute__((used, visibility("hidden"))) int zvu_menu_ok(u32 menu, Item *item)
+{
+    if (!item || !nosso(item))
+        return 0;
+    if (item < linhas || item >= linhas + N_LINHAS)
+        return 0;
+    int l = (int)(item - linhas);
+    if (l == L_DUPLA) {
+        resultado = zvu_dupla_alternar();
+    } else if (l == L_MODO) {
+        zvu_dupla_modo = zvu_dupla_modo >= 6 ? 0 : zvu_dupla_modo + 1;
+        zvu_dupla_ajustar();
+    } else {
+        zvu_dupla_continua = !zvu_dupla_continua;
+        zvu_dupla_ajustar();
+    }
+    for (int i = 0; i < N_LINHAS; i++)
+        escrever(rotulo(menu, i, LINHA_VALOR), valor(i));
+    return 1;
+}
+
+/* Confere tudo antes de trocar o primeiro byte. */
+int zvu_menu_instalar(u32 view)
+{
+    static const u32 retangulo[2] = { 0x00000215, 0x0042005b }, vazio[2] = { 0, 0 };
+    static const u32 fundo6 = 0x020cc146, fundo7 = 0x0205cb44;
+    const ZvuTroca trocas[] = {
+        { view + 0xa8b278, vazio, retangulo, 2 }, /* moldura da sétima aba */
+        { view + 0xa8b2f8, vazio, retangulo, 2 },
+        { view + 0xa8afd8, &fundo7, &fundo6, 1 },
+    };
+    static const u32 raiz[2] = { 0xaf004604, 0xf500b151 }, ok[2] = { 0x33c2f500, 0x732cf503 },
+                     desenho[2] = { 0x33c2f500, 0x732af503 };
+    for (int i = 0; i < 3; i++)
+        if (!zvu_iguais(&trocas[i]))
+            return 0;
+    const ZvuTroca pontos[] = { { view + VIEW_RAIZ, raiz, 0, 2 }, { view + VIEW_OK, ok, 0, 2 },
+                                { view + VIEW_DESENHO, desenho, 0, 2 } };
+    for (int i = 0; i < 3; i++)
+        if (!zvu_iguais(&pontos[i]))
+            return 0;
+    zvu_volta_raiz = view + 0x861ef9;
+    zvu_volta_raiz_nula = view + 0x861f05;
+    zvu_volta_ok = view + VIEW_OK + 9;
+    zvu_volta_desenho = view + VIEW_DESENHO + 9;
+    for (int i = 0; i < 3; i++)
+        if (!zvu_trocar(&trocas[i]))
+            return 0;
+    /* A aba só aparece com o desvio da raiz; por isso ele é o último. */
+    return zvu_desviar(view + VIEW_OK, ok, zvu_desvio_ok) &&
+           zvu_desviar(view + VIEW_DESENHO, desenho, zvu_desvio_desenho) &&
+           zvu_desviar(view + VIEW_RAIZ, raiz, zvu_desvio_raiz);
+}

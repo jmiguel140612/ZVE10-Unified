@@ -7,6 +7,7 @@ static int falhas, total;
 #define OK(c) (total++, (c) ? 0 : (falhas++, printf("FALHOU linha %d: %s\n", __LINE__, #c)))
 #define EXE(s) zvu_e_processo_principal(s, (long)strlen(s))
 #define FW(s) zvu_e_firmware_suportado(s, (long)strlen(s))
+#define MOD(s) zvu_ler_modulos(s, (long)sizeof(s) - 1)
 #define EST(s) zvu_ler_estado(s, (long)strlen(s))
 
 int main(void)
@@ -38,6 +39,22 @@ int main(void)
     OK(EST("0X\n") == ZVU_ESTADO_INVALIDO);
     OK(EST("aA\n") == ZVU_ESTADO_INVALIDO);
     OK(zvu_ler_estado("\0\0\0", 3) == ZVU_ESTADO_INVALIDO);
+
+    OK(MOD("") == 0);
+    OK(MOD("exposicao=1") == ZVU_MOD_EXPOSICAO);
+    OK(MOD("exposicao=1\ntrava_awb=1\nmfnr=1\n") == 7);
+    OK(MOD("mfnr=1\nexposicao=0\n") == ZVU_MOD_MFNR);
+    OK(MOD("exposicao=1\nexposicao=1\n") == 0);
+    OK(MOD("exposicao=1\nwifi_5g=1\n") == 0);
+    OK(MOD("exposicao=1\n\n") == 0);
+    OK(MOD("\n") == 0);
+    OK(MOD("exposicao=2\n") == 0);
+    OK(MOD("exposicao=11\n") == 0);
+    OK(MOD("exposicao=\n") == 0);
+    OK(MOD(" exposicao=1\n") == 0);
+    OK(MOD("exposicao=1\r\n") == 0);
+    OK(zvu_ler_modulos("exposicao=1", ZVU_TAM_MODULOS) == 0);
+    OK(zvu_ler_modulos("", -2) == 0);
 
     /* Todas as combinações: só ativa com tudo certo. */
     for (int p = 0; p < 2; p++)

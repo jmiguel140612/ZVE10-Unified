@@ -1,7 +1,8 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later
  *
- * Núcleo vazio do ZVE10 Unified. Não altera nenhum recurso da câmera: só prova
- * que carrega, conta as partidas e para de agir após falhas seguidas.
+ * Núcleo do ZVE10 Unified. Conta as partidas, para de agir após falhas seguidas
+ * e só então liga os módulos pedidos em /setting/zvu/modulos. Sem esse arquivo,
+ * não altera nenhum recurso da câmera.
  *
  * Gravação: /setting é uma partição FAT na memória interna, e /tmp também fica
  * na memória interna, junto de /etc. Por isso o núcleo nunca cria, aumenta,
@@ -12,13 +13,15 @@
  * aceita o binário. Antes disso (caso #59) quem protege é zvu_check/elf.py e o
  * teste com glibc 2.11 em ci/carregar.sh.
  */
-#include "decisao.h"
+#include "nucleo.h"
 
 #define ARQ_ESTADO "/setting/zvu/estado"
+#define ARQ_MODULOS "/setting/zvu/modulos"
 #define ARQ_DESLIGADO "/setting/zvu/DESLIGADO"
 
 /* Curto para que desligar logo após ligar raramente pareça travamento. O tempo
- * em suspensão não conta. Módulos terão a própria janela de teste. */
+ * em suspensão não conta. Não cobre um módulo que falhe mais tarde, ao abrir um
+ * menu: aí a câmera liga normalmente e o módulo pode ser desligado por USB. */
 #define SEGUNDOS_SAUDAVEL 20
 
 /* Números de chamada do Linux ARM EABI. */
@@ -26,10 +29,6 @@ enum { S_READ = 3, S_WRITE, S_OPEN, S_CLOSE, S_ACCESS = 33,
        S_READLINK = 85, S_FSYNC = 118, S_NANOSLEEP = 162, S_SIGPROCMASK = 175 };
 enum { ENOENT = 2, EINTR = 4 };
 enum { O_WRONLY = 1, O_NOFOLLOW = 0100000, O_CLOEXEC = 02000000 };
-
-long zvu_sys(long n, long a, long b, long c, long d);
-long zvu_criar_vigia(void *topo_da_pilha);
-void zvu_vigia(void);
 
 static unsigned char pilha[8192] __attribute__((aligned(16)));
 
@@ -57,7 +56,7 @@ static int gravar_estado(int contador, char letra)
 }
 
 /* Roda em thread própria, com todos os sinais bloqueados. */
-__attribute__((used)) void zvu_vigia(void)
+static void zvu_vigia(void)
 {
     long espera[2] = { SEGUNDOS_SAUDAVEL, 0 };
     while (zvu_sys(S_NANOSLEEP, P(espera), P(espera), 0, 0) == -EINTR)
@@ -84,9 +83,14 @@ __attribute__((visibility("default"))) void zvu_inicio(void)
     if (!gravar_estado(contador + 1, 'A'))
         return;
 
+    n = ler(ARQ_MODULOS, buf, ZVU_TAM_MODULOS);
+    unsigned modulos = zvu_ler_modulos(buf, n);
+
     unsigned long todos[2] = { ~0ul, ~0ul }, antes[2];
     if (zvu_sys(S_SIGPROCMASK, 2 /* SIG_SETMASK */, P(todos), P(antes), 8) != 0)
         return;
-    zvu_criar_vigia(pilha + sizeof(pilha));
+    /* Sem o vigia a partida nunca seria confirmada; então nenhum módulo liga. */
+    if (zvu_criar_thread(pilha + sizeof(pilha), zvu_vigia) > 0 && modulos)
+        zvu_exposicao_iniciar(modulos);
     zvu_sys(S_SIGPROCMASK, 2, P(antes), 0, 8);
 }

@@ -26,6 +26,15 @@ int zvu_e_processo_principal(const char *caminho, long n);
 int zvu_e_firmware_suportado(const char *texto, long n);
 /* Devolve o contador, ou ZVU_ESTADO_INVALIDO se o arquivo não tiver o formato exato. */
 int zvu_ler_estado(const char *texto, long n);
+
+/* Módulos opcionais, um por linha: "exposicao=1". Todos nascem desligados.
+ * Qualquer linha desconhecida, repetida ou fora do formato desliga todos. */
+#define ZVU_MOD_EXPOSICAO 1u
+#define ZVU_MOD_TRAVA_AWB 2u
+#define ZVU_MOD_MFNR 4u
+#define ZVU_TAM_MODULOS 64
+unsigned zvu_ler_modulos(const char *texto, long n);
+
 enum zvu_decisao zvu_decidir(int processo_ok, int firmware_ok, int desligado, int contador);
 
 #endif

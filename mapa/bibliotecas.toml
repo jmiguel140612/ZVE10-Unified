@@ -1,0 +1,10 @@
+# Bibliotecas de fábrica do firmware 2.03 que os módulos integrados alteram na memória.
+# Somas publicadas em dino2048/ZV-E10-Mods@0fe8b92 (tools/install.py e tests/check_firmware.py).
+# O módulo só foi escrito para estes arquivos exatos.
+firmware = "30110_06.2026060501"
+
+[sha256]
+"CautionConfig.so" = "5ad8746a229da259fe00b297e8f897d682f7ae9a13393025b3d1c95a808e68d7"
+"viewUnified2.so" = "bdf0690fbeef898bba1114c5804e88fdb437b5e31598eac32df05925504f6e1a"
+"viewUnified4.so" = "ed8b50adec8192879611f300157cd03d57290e0e1ee636bcaea10fd4c560d41a"
+"viewUnified6.so" = "e6459c22859d8978195baa1ef2e93ad6d5f4fcb3dd89c2c2f02c325b46616090"

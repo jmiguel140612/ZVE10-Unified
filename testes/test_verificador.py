@@ -1,3 +1,4 @@
+import hashlib
 import re
 import subprocess
 import tempfile
@@ -130,6 +131,17 @@ class Selecao(unittest.TestCase):
         self.assertEqual(main(["verificar", "cor.lut_dino"]), 0)
         self.assertEqual(main(["verificar", "foto.raw14"]), 1)
         self.assertEqual(main(["verificar", "nao.existe"]), 2)
+
+
+class CodigoDeTerceiros(unittest.TestCase):
+    def test_copia_sem_alteracoes(self):
+        somas = list((RAIZ / "terceiros").glob("*/SHA256SUMS"))
+        self.assertTrue(somas)
+        for s in somas:
+            for linha in s.read_text(encoding="utf-8").splitlines():
+                soma, nome = linha.split()
+                dados = (s.parent / nome.lstrip("*")).read_bytes()
+                self.assertEqual(hashlib.sha256(dados).hexdigest(), soma, nome)
 
 
 class RepositorioLimpo(unittest.TestCase):

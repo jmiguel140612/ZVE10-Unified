@@ -34,6 +34,35 @@ int zvu_ler_estado(const char *texto, long n)
     return texto[0] - '0';
 }
 
+unsigned zvu_ler_modulos(const char *texto, long n)
+{
+    static const struct { char nome[12]; long tam; unsigned bit; } mods[] = {
+        { "exposicao=", 10, ZVU_MOD_EXPOSICAO },
+        { "trava_awb=", 10, ZVU_MOD_TRAVA_AWB },
+        { "mfnr=", 5, ZVU_MOD_MFNR },
+    };
+    unsigned ligados = 0, vistos = 0;
+    if (n >= ZVU_TAM_MODULOS)
+        return 0;
+    for (long i = 0; i < n;) {
+        long fim = i;
+        while (fim < n && texto[fim] != '\n')
+            fim++;
+        unsigned bit = 0;
+        for (unsigned k = 0; k < sizeof(mods) / sizeof(mods[0]); k++)
+            if (fim - i == mods[k].tam + 1 && iguais(texto + i, mods[k].nome, mods[k].tam))
+                bit = mods[k].bit;
+        char v = texto[fim - 1];
+        if (!bit || vistos & bit || (v != '0' && v != '1'))
+            return 0;
+        vistos |= bit;
+        if (v == '1')
+            ligados |= bit;
+        i = fim + 1;
+    }
+    return ligados;
+}
+
 enum zvu_decisao zvu_decidir(int processo_ok, int firmware_ok, int desligado, int contador)
 {
     if (!processo_ok)

@@ -19,9 +19,14 @@ dpkg-deb -x "$T/libc6.deb" "$R"
 cp "$(command -v qemu-arm-static)" "$R/qemu"
 cp "$SO" "$R/libzvu.so"
 
-$CC -march=armv7-a -marm -mfloat-abi=soft -O1 -fno-pie -no-pie -fno-builtin \
-    -fno-stack-protector -nostdlib -o "$R/usr/bin/im.elf" "$AQUI/im_teste.c" \
-    "$R/lib/libc.so.6" "$R/lib/ld-linux.so.3" -Wl,--dynamic-linker=/lib/ld-linux.so.3
+programa() { # fonte destino
+    $CC -march=armv7-a -marm -mfloat-abi=soft -O1 -fno-pie -no-pie -fno-builtin \
+        -fno-stack-protector -nostdlib -o "$2" "$1" \
+        "$R/lib/libc.so.6" "$R/lib/ld-linux.so.3" -Wl,--dynamic-linker=/lib/ld-linux.so.3
+}
+programa "$AQUI/im_teste.c" "$R/usr/bin/im.elf"
+mkdir -p "$R/usr/bin/menu" "$R/usr/lib"
+programa "$AQUI/im_menu.c" "$R/usr/bin/menu/im.elf"
 cp "$R/usr/bin/im.elf" "$R/usr/bin/outro.elf"
 # Controle: precisa de um símbolo que não existe. O carregador tem de recusar.
 echo 'extern int zvu_nao_existe; int *p = &zvu_nao_existe;' > "$T/ruim.c"
@@ -69,5 +74,28 @@ limpar; printf '2A\n' > "$E"; rodar /libzvu.so im.elf 25; caso "25 s no ar" 0S
 igual "25 s no ar: nada além do estado" "$(arquivos)" "setting/zvu/estado:3 "
 for i in $(seq 20); do rodar /libzvu.so im.elf 0; [ "$SAIDA/$RC" = vivo/7 ] || igual "repetição $i" "$SAIDA/$RC" vivo/7; done
 igual "20 partidas seguidas: parou em 3" "$(estado)" 3A
+
+# Módulo de exposição, com o menu imitado por im_menu.c.
+ORIGINAL="paginas=11 exposicao=5 pele=1 arvore=1 awb=0 iso=34 nr=40 v4=0 conv=51/4d menu=0 ajuste=5a"
+menu() { # nome modulos modo esperado [biblioteca]
+    limpar; [ -z "$2" ] || printf "$2" > "$R/setting/zvu/modulos"
+    local antes; antes=$(arquivos)
+    rodar "${5-/libzvu.so}" menu/im.elf "$3"
+    igual "menu, $1" "$SAIDA/$RC" "montou=1 $4/7"
+    igual "menu, $1: nenhum arquivo novo" "$(arquivos)" "$antes"
+}
+menu "sem biblioteca" "" normal "$ORIGINAL" ""
+menu "sem módulos" "" normal "$ORIGINAL"
+menu "lista de módulos inválida" 'exposicao=1\nwifi_5g=1\n' normal "$ORIGINAL"
+menu "exposição" 'exposicao=1\n' normal "paginas=12 exposicao=6 pele=1 arvore=1 awb=0 iso=34 nr=40 v4=0 conv=51/4d menu=1 ajuste=5a"
+menu "trava de branco" 'trava_awb=1\n' normal "paginas=11 exposicao=5 pele=2 arvore=1 awb=1 iso=34 nr=40 v4=0 conv=51/4d menu=1 ajuste=5a"
+menu "redução de ruído" 'mfnr=1\n' normal "paginas=11 exposicao=5 pele=1 arvore=1 awb=0 iso=30 nr=22 v4=1 conv=4d/51 menu=0 ajuste=5a"
+TODOS='exposicao=1\ntrava_awb=1\nmfnr=1\n'
+menu "todos" "$TODOS" normal "paginas=12 exposicao=6 pele=2 arvore=1 awb=1 iso=30 nr=22 v4=1 conv=4d/51 menu=1 ajuste=5a"
+menu "firmware com bytes diferentes no menu: recua" 'exposicao=1\n' menu "$ORIGINAL"
+menu "firmware com bytes diferentes na montagem: não age" 'exposicao=1\n' init "$ORIGINAL"
+limpar; printf "$TODOS" > "$R/setting/zvu/modulos"; printf '3A\n' > "$E"
+rodar /libzvu.so menu/im.elf normal; igual "menu, modo seguro desliga os módulos" "$SAIDA/$RC" "montou=1 $ORIGINAL/7"
+limpar; printf "$TODOS" > "$R/setting/zvu/modulos"; rodar /libzvu.so im.elf 0; caso "módulos ligados, bibliotecas ausentes" 1A
 
 [ "$FALHAS" -eq 0 ] && echo "carga: tudo certo" || { echo "carga: $FALHAS falha(s)"; exit 1; }

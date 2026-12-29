@@ -10,15 +10,17 @@ arm-linux-gnueabi-ld --version | grep -q ' 2\.40$' || { echo "ligador errado"; e
 mkdir -p "$SAIDA"
 SAIDA=$(cd "$SAIDA" && pwd)
 cd "$RAIZ/nucleo"
-for f in decisao.c inicio.c sistema.S; do
+for f in decisao.c inicio.c mod_exposicao.c sistema.S; do
+    # O original define funções que o adaptador não usa.
+    case $f in mod_*) EXTRA="-Wno-unused-function -Wno-attributes" ;; *) EXTRA= ;; esac
     $CC -std=gnu11 -march=armv7-a -marm -mfloat-abi=soft -Os -fPIC -ffreestanding \
         -fno-builtin -fno-stack-protector -fno-tree-loop-distribute-patterns \
         -fno-unwind-tables -fno-asynchronous-unwind-tables -fvisibility=hidden \
-        -Wall -Wextra -Werror -c "$f" -o "$SAIDA/$f.o"
+        -Wall -Wextra -Werror $EXTRA -c "$f" -o "$SAIDA/$f.o"
 done
 # Sem libc e sem libgcc. Opções explícitas para não herdar padrões da distribuição (#59).
 arm-linux-gnueabi-ld -shared -Bsymbolic --no-undefined -init zvu_inicio \
     -soname libzvu.so --hash-style=both --build-id=none \
     -z lazy -z norelro -z noexecstack -z max-page-size=0x1000 -z common-page-size=0x1000 \
-    -o "$SAIDA/libzvu.so" "$SAIDA/decisao.c.o" "$SAIDA/inicio.c.o" "$SAIDA/sistema.S.o"
+    -o "$SAIDA/libzvu.so" "$SAIDA/decisao.c.o" "$SAIDA/inicio.c.o" "$SAIDA/mod_exposicao.c.o" "$SAIDA/sistema.S.o"
 arm-linux-gnueabi-strip --strip-unneeded "$SAIDA/libzvu.so"

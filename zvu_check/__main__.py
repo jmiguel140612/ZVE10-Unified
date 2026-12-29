@@ -7,6 +7,7 @@ from itertools import combinations
 from pathlib import Path
 
 from .backup import conferir
+from .bibliotecas import conferir_bibliotecas
 from .elf import checar
 from .nucleo import (ManifestoInvalido, comparar, comparar_projetos, ler_mapa,
                      ler_modulos, verificar)
@@ -35,6 +36,8 @@ def main(argv: list[str] | None = None) -> int:
     k.add_argument("pasta", type=Path)
     k.add_argument("--relatorio", action="store_true",
                    help="grava offline-verification.json na pasta, para a restauração")
+    lib = s.add_parser("bibliotecas", help="confere no backup se os módulos servem para esta câmera")
+    lib.add_argument("pasta", type=Path)
     args = p.parse_args(argv)
     try:
         if args.cmd == "binario":
@@ -57,6 +60,15 @@ def main(argv: list[str] | None = None) -> int:
                 with (args.pasta / "offline-verification.json").open("x", encoding="utf-8") as f:
                     json.dump(laudo.relatorio, f, indent=2)
             print("Backup íntegro. Isso não prova que a restauração funciona.")
+            return 0
+        if args.cmd == "bibliotecas":
+            r = conferir_bibliotecas(args.pasta)
+            for nome, estado in r.items():
+                print(f"{estado:<10} {nome}")
+            if set(r.values()) != {"igual"}:
+                print("REPROVADO. Não ligue os módulos de menu nesta câmera.")
+                return 1
+            print("As bibliotecas são as esperadas pelos módulos de menu.")
             return 0
         if args.cmd == "projetos":
             mapa = ler_mapa()

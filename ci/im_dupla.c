@@ -78,7 +78,10 @@ extern int clone(int (*)(void *), void *, int, void *, ...);
 static u8 pilhas[4][16384] __attribute__((aligned(16)));
 static int vidas;
 struct ida { void *(*f)(void *); void *x; };
-static int partir(void *p) { struct ida i = *(struct ida *)p; ((struct ida *)p)->f = 0; i.f(i.x); vidas--; return 0; }
+static int partir(void *p) { struct ida i = *(struct ida *)p; ((struct ida *)p)->f = 0; i.f(i.x); vidas--;
+    /* Voltar daqui faria a glibc encerrar o programa inteiro. */
+    __asm__ volatile("mov r0, #0\n mov r7, #1\n svc #0" ::: "r0", "r7");
+    return 0; }
 static int criar(u32 *id, void *a, void *(*f)(void *), void *x)
 {
     static u32 n;

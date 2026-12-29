@@ -76,9 +76,10 @@ O preço é o risco: uma falha no kernel reinicia a câmera inteira, e a nossa p
 1. backup e recuperação pelo Pico concluídos;
 2. núcleo vazio aprovado na câmera;
 3. menus de exposição aprovados na câmera;
-4. motor separado do módulo de cor `zvc_fl4.ko`, carregado só ao ligar a função, nunca na partida;
-5. conferência dos bytes de cada função interna que ele chama. No código lido, o motor usa endereços fixos sem essa conferência. Já dá para conferir no backup (abaixo); falta a conferência na memória;
-6. corrigidas as duas falhas da #24: só atualizar a prévia depois de gravar a foto, e tentar de novo o fantasma.
+4. **feito:** motor separado do módulo de cor, em [nucleo/dupla](nucleo/dupla/LEIAME.md);
+5. **feito no código, faltam os valores do backup:** conferência dos bytes de cada função interna que ele chama. O original usa endereços fixos sem essa conferência;
+6. **feito:** corrigidas as duas falhas da #24 e outras achadas na leitura do código;
+7. botão para armar e desvio na gravação da foto.
 
 Depois do backup, este comando confere se o arquivo do sistema de imagem é o esperado e se o ponto do desvio está intacto:
 

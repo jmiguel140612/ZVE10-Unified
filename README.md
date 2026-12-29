@@ -1,10 +1,84 @@
 # ZVE10 Unified
 
-Pesquisa para uma versão modular dos mods da comunidade para a **Sony ZV-E10 de primeira geração, firmware 2.03**.
+Um pacote modular de funções novas para a **Sony ZV-E10 de primeira geração, firmware 2.03**, reunindo os melhores projetos da comunidade. O firmware da Sony continua na câmera; o nosso código carrega por cima dele na partida e pode ser removido.
 
-> **Não instale nada daqui na câmera.** Tudo roda só no computador. Nada foi testado por nós em câmera real, nem o núcleo nem os módulos.
+> **Ainda não instale nada daqui na câmera.** Nada foi testado por nós em câmera real, nem o núcleo nem os módulos.
 
-**Dupla exposição no computador:** abra [ferramentas/dupla-exposicao.html](ferramentas/dupla-exposicao.html) no navegador. Não depende da câmera.
+## Funções
+
+| Situação | Significado |
+| --- | --- |
+| **Integrada** | O código já está aqui e passa nos testes no computador. Falta a câmera |
+| **Na fila** | Funciona no projeto de origem, segundo o autor. Ainda não está aqui |
+| **Em espera** | Tem falha aberta ou risco que precisa ser resolvido antes |
+| **Fora** | Não entra, pelo motivo indicado |
+
+### Foto
+
+| Função | Situação | Origem |
+| --- | --- | --- |
+| Dupla exposição de 24 MP com fantasma no visor e 7 modos | **Integrada** ([motor](nucleo/dupla/LEIAME.md)). Falta o botão na câmera | Custom LUT |
+| Velocidade mínima com ISO automático | **Integrada** | ZV-E10-Mods |
+| Medição pontual ligada ao foco, trava de exposição no disparador, ajuste padrão de exposição | **Integrada** | ZV-E10-Mods |
+| Trava do balanço de branco no disparador e nos botões | **Integrada** | ZV-E10-Mods |
+| Redução de ruído com 4 fotos (MFNR) | **Integrada** | ZV-E10-Mods |
+| Velocidade mínima conforme a distância focal | Na fila | Plugin |
+| Bracketing de foco | Em espera: há relato de que a escolha do ponto não cancela o disparo | Custom LUT, Plugin |
+| Bracketing de filtros: a mesma foto em 2 ou 3 estilos | Na fila | Plugin |
+| Mostrar o ponto de foco na reprodução | Na fila | Plugin |
+| Guia de poses no visor | Na fila | Plugin |
+| RAW de 14 bits em rajada | Fora: o próprio autor pede para não usar | Plugin |
+| Super rajada | Não existe ainda: é só um plano do autor | Plugin |
+
+### Cor
+
+| Função | Situação | Origem |
+| --- | --- | --- |
+| Filtros direto no JPEG e no vídeo, importados pelo cartão | Na fila. Só um dos dois motores pode ficar ativo | Custom LUT ou Plugin |
+| Calibração da tela, sem alterar os arquivos | Na fila | Custom LUT, Plugin |
+| LUT de monitoração para Log e HLG | Na fila | Plugin |
+| Ajuste de cor por toque | Na fila | Plugin |
+
+### Vídeo
+
+| Função | Situação | Origem |
+| --- | --- | --- |
+| 1080p com leitura em 4.9K e cor 4:2:2 | Na fila. Os "10 bits" são 8 bits reais num arquivo de 10 | Plugin |
+| 4K a 150 Mb/s | Na fila | Plugin |
+| Travar exposição e branco durante a gravação | Na fila | Plugin |
+| Molduras de proporção na tela, para Reels e Stories | Na fila | Plugin |
+| Open Gate 3:2 | Em espera: a câmera reinicia no 2.03 (#181, aberta) | Plugin |
+| Vídeo RAW pelo USB | Em espera: exige computador ligado e não grava no cartão | Plugin |
+
+### Controles e sistema
+
+| Função | Situação | Origem |
+| --- | --- | --- |
+| Desligar após 3 partidas com falha | **Integrada** | nosso núcleo |
+| Conferir firmware e bytes antes de agir | **Integrada** | nosso núcleo |
+| Instalar e remover com volta automática | Só na câmera simulada ([detalhes](04-instalacao.md)) | nosso núcleo |
+| Toque nos menus e na reprodução | Na fila | Custom LUT, Plugin |
+| Funções novas na alavanca de zoom | Na fila | Custom LUT, Plugin |
+| Seletor de modos virtual e pular o S&Q | Na fila | Plugin |
+| Enviar fotos por Wi-Fi: álbum no navegador e FTP | Na fila | Plugin |
+| Som do obturador personalizado | Na fila | Plugin |
+| Temperatura na tela | Na fila | Plugin |
+| Wi-Fi de 5 GHz | Em espera: o canal precisa respeitar as regras do Brasil | ZV-E10-Mods, Plugin |
+| Interface das câmeras novas | Fora: altera o sistema, risco alto | Astra |
+
+### Ordem de trabalho
+
+Escolhida para esporte, retrato, vídeo e marketing:
+
+1. dupla exposição de 24 MP;
+2. filtros de cor;
+3. molduras e trava de exposição e branco no vídeo;
+4. velocidade mínima conforme a distância focal;
+5. envio de fotos por Wi-Fi.
+
+**Por que não usar um projeto pronto como base:** o Plugin é o mais completo, mas a dupla exposição dele chega só a cerca de 6 MP e tem reinícios relatados. O Custom LUT tem a de 24 MP, mas carrega pelo `/etc/ld.so.preload`, onde uma falha pode impedir a câmera de ligar. O nosso núcleo usa o carregamento do Plugin e recebe o melhor de cada um.
+
+**Extra, no computador:** [ferramentas/dupla-exposicao.html](ferramentas/dupla-exposicao.html) junta duas fotos já tiradas.
 
 ## Estado
 
@@ -15,7 +89,7 @@ Pesquisa para uma versão modular dos mods da comunidade para a **Sony ZV-E10 de
 | 2 | Backup completo da câmera | roteiro e conferidor prontos; backup a fazer |
 | 3 | Recuperação por Pico testada | roteiro pronto; teste a fazer |
 | 4 | Núcleo vazio na câmera | a fazer |
-| 5 | Um módulo por vez | menus de exposição integrados e testados em emulação; câmera a fazer |
+| 5 | Um módulo por vez | menus de exposição e motor de dupla exposição testados no computador; câmera a fazer |
 
 - [01-auditoria-e-arquitetura.md](01-auditoria-e-arquitetura.md): análise dos projetos, riscos e arquitetura.
 - [02-backup-e-recuperacao.md](02-backup-e-recuperacao.md): como salvar a câmera antes e recuperá-la depois.
@@ -35,6 +109,7 @@ python -m zvu_check backup PASTA
 python -m zvu_check bibliotecas PASTA
 python -m zvu_check dupla PASTA
 python -m zvu_check ensaiar PASTA LIBZVU
+python -m zvu_check impressoes PASTA
 python -m unittest discover -s testes -t .
 ```
 
@@ -52,7 +127,8 @@ A compilação ocorre só no GitHub Actions, com compilador e pacotes de versão
 2. duas compilações, que precisam sair idênticas;
 3. checagem estrutural por lista fechada (`python -m zvu_check binario ARQUIVO`);
 4. carga real pela glibc 2.11.3 ARM em emulação, incluindo falhas simuladas;
-5. os módulos contra uma imitação do menu, incluindo o recuo diante de bytes diferentes.
+5. os módulos contra uma imitação do menu, incluindo o recuo diante de bytes diferentes;
+6. o motor de dupla exposição contra um hardware falso, com defeito em cada chamada.
 
 **Limite conhecido:** desligar a câmera antes de 20 segundos, três vezes seguidas, também faz o núcleo parar. Ele não distingue isso de travamento. O efeito é só ficar inativo até o estado ser refeito.
 
@@ -78,7 +154,7 @@ Backups da câmera (contêm número de série e senhas de Wi-Fi), firmware da So
 GPL-3.0. Os endereços e bytes nos manifestos vêm de:
 
 - [nolan2628/ZVE10-Plugin](https://github.com/nolan2628/ZVE10-Plugin) (GPL-3.0)
-- [dino2048/ZV-E10-Custom-LUT](https://github.com/dino2048/ZV-E10-Custom-LUT) e [ZV-E10-Mods](https://github.com/dino2048/ZV-E10-Mods) (GPL-3.0). O código dos menus de exposição é do ZV-E10-Mods
+- [dino2048/ZV-E10-Custom-LUT](https://github.com/dino2048/ZV-E10-Custom-LUT) e [ZV-E10-Mods](https://github.com/dino2048/ZV-E10-Mods) (GPL-3.0). O código dos menus de exposição é do ZV-E10-Mods, e o motor de dupla exposição deriva do Custom-LUT
 - [qn06142/zv-e10-re](https://github.com/qn06142/zv-e10-re) (MIT)
 - [dino2048/zv-e10-toolkit](https://github.com/dino2048/zv-e10-toolkit) (MIT): tabela de partições e método de backup e recuperação. Nenhum código incluído.
 

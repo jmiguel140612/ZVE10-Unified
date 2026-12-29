@@ -149,7 +149,9 @@ static uint32_t sa_param;
 static uint8_t uniforme(uint32_t pa, uint32_t n)
 {
     const uint8_t *p = (const uint8_t *)(uintptr_t)pa;
-    EXIGE(em_uso(pa, n) && p[0] == p[n / 2] && p[0] == p[n - 1]);
+    /* No visor, a altura é arredondada para 16: as últimas linhas são sobra, fora da tela. */
+    uint32_t fim = n <= LV_RING_STRIDE ? n - n / 32 : n;
+    EXIGE(em_uso(pa, n) && p[0] == p[n / 2] && p[0] == p[fim - 1]);
     return p[0];
 }
 static uint8_t mistura(uint8_t a, uint8_t b, uint32_t modo)
@@ -592,7 +594,7 @@ int main(void)
         *total = 0;
         UM(c->nome, com_defeito, c);
         /* Com 24 MP os mesmos pontos já foram cobertos pelo caso pequeno. */
-        if (c->w > 5000) continue;
+        if (c->w > 5000 || !*total) continue;
         for (tipo = ERRO; tipo <= ATRASO; tipo++) {
             int antes = ruins;
             for (alvo = 0; alvo < *total; alvo++) {

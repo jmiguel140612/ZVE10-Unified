@@ -114,7 +114,7 @@ static u32 hex(const char **s)
 /* "inicio-fim r-xp posição ..." com posição 0: começo do código da biblioteca. */
 static void linha_do_mapa(const char *s, long n)
 {
-    static const char nomes[N_LIBS][24] = {
+    static const char nomes[N_LIBS][32] = {
         "/usr/lib/libObj.so", "/usr/lib/viewUnified2.so", "/usr/lib/libmpr.so" };
     for (int i = 0; i < N_LIBS; i++) {
         if (base[i] || !termina_em(s, n, nomes[i]))

@@ -17,10 +17,17 @@ int zvu_dupla_armada(void);
 void zvu_dupla_ajustar(void);
 
 /* Troca de palavras em código ou dados de uma biblioteca carregada. */
+/* Endereço de uma função pelo nome, ou 0. */
+uint32_t zvu_simbolo(uint32_t lib, const char *nome);
+/* Thread criada pela própria câmera: pode chamar funções dela. */
+int zvu_thread(void *(*funcao)(void *));
 uint32_t zvu_fn(uint32_t lib, uint32_t posicao);
 int zvu_iguais(uint32_t onde, const uint32_t *original, uint32_t n);
 int zvu_trocar(uint32_t onde, const uint32_t *original, const uint32_t *novo, uint32_t n);
 int zvu_desviar(uint32_t onde, const uint32_t original[2], void (*destino)(void));
+
+int zvu_trava_ligada(void);
+int zvu_trava_alternar(void);
 
 int zvu_menu_instalar(uint32_t view);
 #pragma GCC visibility pop

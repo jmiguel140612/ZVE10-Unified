@@ -34,7 +34,7 @@ enum { MENU_RAIZ = 0x186ac, MENU_TITULO = 0x5470, MENU_LINHA = 0x9350, LINHA_PAS
        LINHA_NOME = 0x7c8, LINHA_VALOR = 0xb60 };
 enum { RES_PERSONALIZADO = 0x0204e0de, RES_DESLIGADO = 0x0204e970 };
 
-enum { L_DUPLA, L_MODO, L_CONTINUA, N_LINHAS };
+enum { L_DUPLA, L_MODO, L_CONTINUA, L_TRAVA, N_LINHAS };
 
 extern void zvu_desvio_raiz(void), zvu_desvio_ok(void), zvu_desvio_desenho(void);
 extern void zvu_desenho_original(u32 menu, u32 opcoes);
@@ -45,7 +45,7 @@ static void *vt[N_VT];
 static Item aba, pagina, linhas[N_LINHAS], opcao;
 static Item *da_aba[1], *da_pagina[N_LINHAS], *da_linha[2], *da_raiz[7];
 static Item *aba6;
-static int resultado = ZVU_DUPLA_OK;
+static int resultado = ZVU_DUPLA_OK, trava_falhou;
 
 static int zero(void) { return 0; }
 static int um(void) { return 1; }
@@ -115,6 +115,20 @@ static int por_serie(Item *i, i32 k)
     return ((int (*)(Item *, i32))por_serie_original)(i, k);
 }
 
+/* Campo a campo: um modelo pronto conteria ponteiros, que o conferidor proíbe. */
+static __attribute__((noinline)) void item(Item *i, Item **f, i32 n, Item *pai, u32 nivel, u32 ordem, u32 estado)
+{
+    i->vtable = vt;
+    i->filhos = f;
+    i->n_filhos = n;
+    i->props = 0;
+    i->pai = pai;
+    i->nivel = nivel;
+    i->escolhido = 1;
+    i->ordem = i->serie = ordem;
+    i->estado = estado;
+}
+
 static void montar(Item *raiz)
 {
     for (int i = 0; i < N_VT; i++)
@@ -135,13 +149,13 @@ static void montar(Item *raiz)
     vt[47] = (void *)por_indice;
     vt[48] = (void *)por_serie;
 
-    aba = (Item){ vt, da_aba, 1, 0, raiz, 2, 1, 7, 7, 1 };
-    pagina = (Item){ vt, da_pagina, N_LINHAS, 0, &aba, 3, 1, 1, 1, 1 };
-    opcao = (Item){ vt, 0, 0, 0, &linhas[0], 5, 1, 1, 1, 2 };
+    item(&aba, da_aba, 1, raiz, 2, 7, 1);
+    item(&pagina, da_pagina, N_LINHAS, &aba, 3, 1, 1);
+    item(&opcao, 0, 0, &linhas[0], 5, 1, 2);
     da_aba[0] = &pagina;
     da_linha[0] = da_linha[1] = &opcao;
     for (u32 i = 0; i < N_LINHAS; i++) {
-        linhas[i] = (Item){ vt, da_linha, 2, 0, &pagina, 4, 1, i + 1, i + 1, 1 };
+        item(&linhas[i], da_linha, 2, &pagina, 4, i + 1, 1);
         da_pagina[i] = &linhas[i];
     }
 }
@@ -185,6 +199,8 @@ static const char *valor(int linha)
         return modos[zvu_dupla_modo];
     if (linha == L_CONTINUA)
         return zvu_dupla_continua ? "Sim" : "Não";
+    if (linha == L_TRAVA)
+        return trava_falhou ? "Indisponível" : zvu_trava_ligada() ? "Sim" : "Não";
     return zvu_dupla_armada() ? "Ligada" : motivos[resultado];
 }
 
@@ -192,7 +208,8 @@ static u32 rotulo(u32 menu, int linha, u32 qual) { return menu + MENU_LINHA + (u
 
 __attribute__((used, visibility("hidden"))) void zvu_menu_desenho(u32 menu, u32 opcoes)
 {
-    static const char nomes[N_LINHAS][24] = { "Dupla exposição", "Modo de mistura", "Repetir sempre" };
+    static const char nomes[N_LINHAS][24] = { "Dupla exposição", "Modo de mistura", "Repetir sempre",
+                                           "Travar exp. no vídeo" };
     Item *raiz = menu ? *(Item **)(uintptr_t)(menu + MENU_RAIZ) : 0;
     int minha = raiz && raiz->filhos == da_raiz;
     if (minha)
@@ -220,6 +237,8 @@ __attribute__((used, visibility("hidden"))) int zvu_menu_ok(u32 menu, Item *item
     } else if (l == L_MODO) {
         zvu_dupla_modo = zvu_dupla_modo >= 6 ? 0 : zvu_dupla_modo + 1;
         zvu_dupla_ajustar();
+    } else if (l == L_TRAVA) {
+        trava_falhou = !zvu_trava_alternar();
     } else {
         zvu_dupla_continua = !zvu_dupla_continua;
         zvu_dupla_ajustar();

@@ -18,6 +18,7 @@ extern int dup2(int, int);
 extern long lseek(int, long, int);
 extern void *mmap(void *, unsigned, int, int, int, long);
 extern unsigned sleep(unsigned);
+extern int usleep(unsigned);
 extern void exit(int) __attribute__((noreturn));
 extern int fflush(void *);
 
@@ -64,12 +65,33 @@ static void impressao(u32 lib, const u32 *pos, u32 n)
 }
 
 /* ---- câmera falsa ---- */
-static int menu_aberto, filme, formato, chegou, fotos, popups, redesenhos;
+static int gravando, ael = 1, menu_aberto, filme, formato, chegou, fotos, popups, redesenhos;
 static u32 id_chegou;
 static int f_zero(void) { return 0; }
+static int f_gravando(void) { return gravando; }
+static int f_ler_ael(void) { return ael; }
+static int f_mudar_ael(int v) { ael = v; return 0; }
 static int f_menu(void) { return menu_aberto; }
 static int f_filme(void) { return filme; }
-static int criar(u32 *id, void *a, void *(*f)(void *), void *x) { (void)a; *id = 1; f(x); return 0; }
+/* A vigia da trava espera a gravação; por isso as threads são de verdade. */
+extern int clone(int (*)(void *), void *, int, void *, ...);
+static u8 pilhas[4][16384] __attribute__((aligned(16)));
+static int vidas;
+struct ida { void *(*f)(void *); void *x; };
+static int partir(void *p) { struct ida i = *(struct ida *)p; ((struct ida *)p)->f = 0; i.f(i.x); vidas--; return 0; }
+static int criar(u32 *id, void *a, void *(*f)(void *), void *x)
+{
+    static u32 n;
+    volatile struct ida i = { f, x };
+    (void)a;
+    *id = 1;
+    vidas++;
+    clone(partir, pilhas[n++ & 3] + 16384, 0x50f00, (void *)&i);
+    while (i.f) sleep(0);
+    /* A lixeira usa uma thread curta: espera ela acabar antes de seguir. */
+    for (int k = 0; k < 20 && vidas; k++) usleep(10000);
+    return 0;
+}
 static void evento_original(void *g, u32 *ev, int b) { (void)g; (void)b; chegou++; id_chegou = ev[1]; }
 static int foto_original(u32 a, u32 b, u32 c, u32 d) { fotos += a == 11 && b == 22 && c && d == 44; return 5; }
 static int modelo(int m, u32 g, u32 *l, u32 z) { (void)z; l[0] = m == 15 && g == 22 ? 1 : 2; return 1; }
@@ -86,12 +108,12 @@ typedef struct Item { void **vt; struct Item **filhos; i32 n; void *props; struc
 static u8 menu[0x19000] __attribute__((aligned(8)));
 static void *tabela[72];
 static Item raiz, abas[6], *lista[6];
-static const char *valores[3], *nomes[3], *titulo = "";
+static const char *valores[4], *nomes[4], *titulo = "";
 static void texto(u32 onde, const char *s)
 {
     u32 v = onde - (u32)menu;
     if (v == 0x5470) titulo = s;
-    for (u32 i = 0; i < 3; i++) {
+    for (u32 i = 0; i < 4; i++) {
         if (v == 0x9350 + i * 0x1118 + 0x7c8) nomes[i] = s;
         if (v == 0x9350 + i * 0x1118 + 0xb60) valores[i] = s;
     }
@@ -141,6 +163,20 @@ static void montar(int estragar)
     B(0x86292c, 0x00,0xf5,0xc2,0x33,0x03,0xf5,0x2c,0x73); thumb(0x862934, popup);
     B(0x8629f8, 0x00,0xf5,0xc2,0x33,0x03,0xf5,0x2a,0x73); thumb(0x862a00, desenhar);
     B(0xa8afd8, 0x44,0xcb,0x05,0x02);
+    /* Tabela de nomes mínima, para a busca de função pelo nome. */
+    static const char nomes_f[5][72] = { "_ZN24CmnViewModelWrpCameraAel6setAelEi", "_ZN18WrapperSettingUtilC1Ev",
+        "_ZN18WrapperSettingUtilD1Ev", "_ZN18WrapperSettingUtil16isMovieRecordingEP15ViewBaseProduct",
+        "_ZN24CmnViewModelWrpCameraAel6getAelEv" };
+    void *alvos[5] = { f_mudar_ael, f_zero, f_zero, f_gravando, f_ler_ael };
+    w(0, 0x464c457f); w(28, 52); w(44, 1);
+    w(52, 2); w(60, 0x1000);
+    w(0x1000, 5); w(0x1004, 0x3000); w(0x1008, 6); w(0x100c, VIEW + 0x2000);
+    por(0x3000, (const u8 *)nomes_f, sizeof(nomes_f));
+    w(0x3000 - 16, 0);
+    for (u32 i = 0; i < 5; i++) {
+        w(0x2010 + 16 * i, 72 * i); w(0x2014 + 16 * i, 0x4001 + 16 * i); w(0x201c + 16 * i, 0x00010012);
+        thumb(0x4000 + 16 * i, alvos[i]);
+    }
     impressao(1, v, 16);
     if (estragar) arq[0x592aa0] ^= 1;
 
@@ -213,11 +249,16 @@ __attribute__((used, noreturn)) void principal(long *sp)
     printf(" foto=%d", foto());
     printf(" cancela=%02d/%d", apertar(0x150100e0), estado);
     if (raiz.n == 7) {
-        printf(" [%s|%s|%s]", nomes[0], nomes[1], nomes[2]);
+        printf(" [%s|%s|%s|%s]", nomes[0], nomes[1], nomes[2], nomes[3]);
         int r = ok(item(0)); printf(" liga=%d/%d/%s", r, estado, valores[0]);
         ok(item(1)); printf(" modo=%d/%s", modo, valores[1]);
         ok(item(2)); printf(" repetir=%d/%s", continua, valores[2]);
         ok(item(0)); printf(" desliga=%d/%s", estado, valores[0]);
+        ok(item(3)); printf(" trava=%s", valores[3]);
+        gravando = 1; usleep(400000); printf("/%d", ael);
+        gravando = 0; usleep(400000); printf("%d", ael);
+        ael = 2; gravando = 1; usleep(400000); gravando = 0; usleep(400000); printf("/%d", ael); ael = 1;
+        gravando = 1; usleep(400000); ok(item(3)); usleep(400000); printf("/%d/%s", ael, valores[3]); gravando = 0;
         raiz.escolhido = 1; titulo = "Sony"; redesenhar(menu, 3); printf(" outra_aba=%s", titulo);
     }
     printf(" cargas=%d popups=%d\n", cargas, popups);

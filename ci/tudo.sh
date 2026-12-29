@@ -9,7 +9,7 @@ gcc -std=gnu11 -Wall -Wextra -Werror -fsanitize=undefined,address nucleo/decisao
 /tmp/teste
 echo "== compilacao"; ci/construir.sh /tmp/a; cp -r . /tmp/copia; /tmp/copia/ci/construir.sh /tmp/b
 cmp /tmp/a/libzvu.so /tmp/b/libzvu.so && echo "duas compilacoes identicas"
-echo "== estrutura"; python3 -m zvu_check binario /tmp/a/libzvu.so
+echo "== estrutura"; arm-linux-gnueabi-readelf -rW /tmp/a/*.c.o | grep -B1 -A3 "rel.data" || true; python3 -m zvu_check binario /tmp/a/libzvu.so
 arm-linux-gnueabi-readelf -hlWd --dyn-syms /tmp/a/libzvu.so
 echo "== modulo de dupla exposicao"; bash ci/modulo.sh /tmp/k1; bash ci/modulo.sh /tmp/k2; cmp /tmp/k1/zvu_dupla.ko /tmp/k2/zvu_dupla.ko
 ZVU_TESTE=1 ci/construir.sh /tmp/t

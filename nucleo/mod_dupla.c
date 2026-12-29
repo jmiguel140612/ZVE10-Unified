@@ -191,6 +191,46 @@ int zvu_trocar(u32 onde, const u32 *original, const u32 *novo, u32 n)
     return 1;
 }
 
+static int mesmo_nome(const char *a, const char *b)
+{
+    while (*a && *a == *b)
+        a++, b++;
+    return *a == *b;
+}
+
+u32 zvu_simbolo(u32 lib, const char *nome)
+{
+    const u32 b = base[lib];
+    const uint8_t *elf = (const uint8_t *)(uintptr_t)b;
+    if (!b || *(const u32 *)(const void *)elf != 0x464c457fu)
+        return 0;
+    const u32 *ph = (const u32 *)(uintptr_t)(b + *(const u32 *)(const void *)(elf + 28));
+    u32 n = *(const uint16_t *)(const void *)(elf + 44);
+    while (n && ph[0] != 2 /* PT_DYNAMIC */)
+        ph += 8, n--;
+    if (!n)
+        return 0;
+    u32 tabela = 0, textos = 0, hash = 0;
+    for (const u32 *d = (const u32 *)(uintptr_t)(b + ph[2]); d[0]; d += 2) {
+        u32 v = d[1] < b ? d[1] + b : d[1]; /* o carregador pode já ter somado a base */
+        if (d[0] == 4)
+            hash = v;
+        else if (d[0] == 5)
+            textos = v;
+        else if (d[0] == 6)
+            tabela = v;
+    }
+    if (!tabela || !textos)
+        return 0;
+    /* Sem DT_HASH, a tabela vai até o começo dos textos. */
+    u32 total = hash ? ((const u32 *)(uintptr_t)hash)[1] : textos > tabela ? (textos - tabela) / 16 : 0;
+    const u32 *s = (const u32 *)(uintptr_t)tabela;
+    for (; total--; s += 4)
+        if (s[1] && (s[3] & 15u) == 2 /* função */ && s[3] >> 16 && mesmo_nome((const char *)(uintptr_t)(textos + s[0]), nome))
+            return b + s[1];
+    return 0;
+}
+
 /* Troca 8 bytes por "ldr pc, =destino". */
 int zvu_desviar(u32 onde, const u32 original[2], void (*destino)(void))
 {
@@ -366,6 +406,16 @@ static void *trabalho(void *nada)
     return nada;
 }
 
+int zvu_thread(void *(*funcao)(void *))
+{
+    u32 id;
+    if (((int (*)(u32 *, void *, void *(*)(void *), void *))(uintptr_t)
+         zvu_fn(L_OBJ, OBJ_THREAD_CRIAR))(&id, 0, funcao, 0) != 0)
+        return 0;
+    ((int (*)(u32))(uintptr_t)zvu_fn(L_OBJ, OBJ_THREAD_SOLTAR))(id);
+    return 1;
+}
+
 /* Chamada pela thread de botões da câmera: precisa ser curta e nunca esperar. */
 __attribute__((used, visibility("hidden"))) void zvu_dupla_evento(u32 *evento)
 {
@@ -383,11 +433,7 @@ __attribute__((used, visibility("hidden"))) void zvu_dupla_evento(u32 *evento)
         engolindo = 1;
         if (!__atomic_exchange_n(&ocupado, 1, __ATOMIC_ACQUIRE)) {
             /* Thread criada pela câmera, porque alternar() chama funções dela. */
-            u32 id;
-            if (((int (*)(u32 *, void *, void *(*)(void *), void *))(uintptr_t)
-                 zvu_fn(L_OBJ, OBJ_THREAD_CRIAR))(&id, 0, trabalho, 0) == 0)
-                ((int (*)(u32))(uintptr_t)zvu_fn(L_OBJ, OBJ_THREAD_SOLTAR))(id);
-            else
+            if (!zvu_thread(trabalho))
                 __atomic_store_n(&ocupado, 0, __ATOMIC_RELEASE);
         }
     }

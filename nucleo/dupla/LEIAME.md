@@ -11,7 +11,7 @@ Você faz a primeira foto, vê ela como fantasma no visor, faz a segunda, e a c�
 3. Em **Modo de mistura**, cada OK passa para o próximo modo. **Repetir sempre** mantém a função ligada depois de cada par.
 4. Feche o menu e tire as duas fotos.
 
-Atalho: na tela de foto, a **lixeira** liga e desliga. Em vídeo, nos menus e na reprodução ela continua com a função da Sony. O atalho não mostra aviso; confira na aba do menu.
+Atalho: na tela de foto, a **lixeira** liga e desliga. Em vídeo, nos menus e na reprodução ela continua com a função da Sony. No canto da tela aparece **1/2** enquanto falta a primeira foto e **2/2** enquanto falta a segunda.
 
 O motor só é carregado na primeira vez que você liga a função, nunca na partida. O modo escolhido volta para Média quando a câmera é desligada, porque o projeto não grava arquivos na câmera em uso.
 
@@ -19,7 +19,7 @@ O motor só é carregado na primeira vez que você liga a função, nunca na par
 
 | Falta | Depende de |
 | --- | --- |
-| Impressões das 25 funções internas e de 21 pontos do menu | backup da câmera: `python -m zvu_check impressoes PASTA` |
+| Impressões das 25 funções internas e de 24 pontos do menu | backup da câmera: `python -m zvu_check impressoes PASTA` |
 | Programa do misturador (17.284 bytes) | é código da Sony, por isso não está aqui; vem do projeto original |
 | Teste real | etapas 2 a 4 |
 

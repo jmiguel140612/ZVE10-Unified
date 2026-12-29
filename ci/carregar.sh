@@ -121,8 +121,8 @@ limpar; printf "$TODOS" > "$R/setting/zvu/modulos"; rodar /libzvu.so im.elf 0; c
 ulimit -n 40000 || true
 SEM="abas=6 raiz=1 redesenho=1 titulo= popup=9 menu=11 video=11 outro=11 lixeira=11/0 foto=0 cancela=11/0 cargas=0 popups=1"
 ABA="abas=7 raiz=1 redesenho=1 titulo=ZVE10 Unified popup=9 menu=11 video=11 outro=11"
-NOMES="[Dupla exposição|Modo de mistura|Repetir sempre|Travar exp. no vídeo]"
-TRAVA="trava=Sim/01/2/1/Não"
+NOMES="[Dupla exposição|Modo de mistura|Repetir sempre|Travar exp. no vídeo|Moldura na tela]"
+TRAVA="trava=Sim/01/2/1/Não tela=0 moldura=9:16 Reels/2656/1,1/0/3064/2576/Não/0"
 dupla() { # nome biblioteca modulos modo esperado
     printf "$3" > "$R/setting/zvu/modulos"; printf '0-\n' > "$E"
     local antes; antes=$(cd "$R" && find setting -type f -printf '%p:%s ' | sort)
@@ -134,13 +134,13 @@ limpar; cp "$KO" "$R/setting/zvu/zvu_dupla.ko"; head -c 17284 /dev/zero | tr '\0
 dupla "desligada" /teste.so 'dupla=0\n' normal "$SEM"
 dupla "biblioteca real, sem as impressões do backup: não age" /libzvu.so 'dupla=1\n' normal "$SEM"
 dupla "bytes diferentes: não age" /teste.so 'dupla=1\n' bytes "$SEM"
-dupla "completa" /teste.so 'dupla=1\n' normal "$ABA lixeira=00/1 foto=256 cancela=00/0 $NOMES liga=0/1/Ligada modo=2/Clarear repetir=1/Sim desliga=0/Desligada $TRAVA outra_aba=Sony cargas=1 popups=1"
+dupla "completa" /teste.so 'dupla=1\n' normal "$ABA lixeira=00/1 foto=256 cancela=00/0 $NOMES liga=0/1/Ligada modo=2/Clarear repetir=1/Sim desliga=0/Desligada $TRAVA aviso=279/315/0 mostradas=200 outra_aba=Sony cargas=1 popups=1"
 RECUSA="$ABA lixeira=00/0 foto=0 cancela=00/0 $NOMES liga=0/0"
 RESTO="modo=0/Clarear repetir=0/Sim desliga=0"
-dupla "em RAW: recusa e explica" /teste.so 'dupla=1\n' raw "$RECUSA/Use só JPEG $RESTO/Use só JPEG $TRAVA outra_aba=Sony cargas=0 popups=1"
+dupla "em RAW: recusa e explica" /teste.so 'dupla=1\n' raw "$RECUSA/Use só JPEG $RESTO/Use só JPEG $TRAVA aviso=0/0/0 mostradas=200 outra_aba=Sony cargas=0 popups=1"
 head -c 9000 "$KO" > "$R/setting/zvu/zvu_dupla.ko"
-dupla "motor cortado: não carrega" /teste.so 'dupla=1\n' normal "$RECUSA/Arquivo ausente $RESTO/Arquivo ausente $TRAVA outra_aba=Sony cargas=0 popups=1"
+dupla "motor cortado: não carrega" /teste.so 'dupla=1\n' normal "$RECUSA/Arquivo ausente $RESTO/Arquivo ausente $TRAVA aviso=0/0/0 mostradas=200 outra_aba=Sony cargas=0 popups=1"
 cp "$KO" "$R/setting/zvu/zvu_dupla.ko"; rm "$R/setting/zvu/mistura.bin"
-dupla "sem o programa da mistura: não arma" /teste.so 'dupla=1\n' normal "$RECUSA/Arquivo ausente $RESTO/Arquivo ausente $TRAVA outra_aba=Sony cargas=1 popups=1"
+dupla "sem o programa da mistura: não arma" /teste.so 'dupla=1\n' normal "$RECUSA/Arquivo ausente $RESTO/Arquivo ausente $TRAVA aviso=0/0/0 mostradas=200 outra_aba=Sony cargas=1 popups=1"
 
 [ "$FALHAS" -eq 0 ] && echo "carga: tudo certo" || { echo "carga: $FALHAS falha(s)"; exit 1; }

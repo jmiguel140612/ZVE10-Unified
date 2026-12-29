@@ -23,7 +23,10 @@ enum {
     OBJ_EVENTO = 0x008a1794,
     OBJ_THREAD_CRIAR = 0x0010c7c8,
     OBJ_THREAD_SOLTAR = 0x0010a1b4,
-    OBJ_TEXTO = 0x0011573f, /* usado pela aba do menu */
+    OBJ_TEXTO = 0x0011573f,       /* aba do menu */
+    OBJ_IMG_PASSO = 0x0069ce05,   /* mod_tela.c */
+    OBJ_IMG_FORMATO = 0x0069ce65,
+    OBJ_IMG_MEMORIA = 0x0069cef5,
     VIEW_FILME = 0x0018c780,
     VIEW_SQ = 0x001893c0,
     VIEW_LISTA_CRIAR = 0x0018c020,
@@ -166,7 +169,7 @@ static int confere(u32 lib)
             return 0;
         vistos++;
     }
-    static const u32 total[N_LIBS] = { 4, 8 + sizeof(telas) / sizeof(telas[0]), 1 };
+    static const u32 total[N_LIBS] = { 7, 8 + sizeof(telas) / sizeof(telas[0]), 1 };
     return vistos == total[lib];
 }
 
@@ -354,6 +357,14 @@ int zvu_dupla_armada(void)
     return s >= 0 && (s & (long)DE24_ST_ARMED);
 }
 
+int zvu_dupla_fase(void)
+{
+    long s = carregado ? controle(DE24_CMD_GET_STATE, 0) : 0;
+    if (s < 0 || !(s & (long)DE24_ST_ARMED))
+        return 0;
+    return s & (long)DE24_ST_SHOT1 ? 2 : 1;
+}
+
 void zvu_dupla_ajustar(void)
 {
     if (!carregado)
@@ -419,6 +430,16 @@ int zvu_thread(void *(*funcao)(void *))
     return 1;
 }
 
+int zvu_painel_aberto(void)
+{
+    for (u32 i = 0; i < sizeof(telas) / sizeof(telas[0]); i++)
+        if (perguntar(telas[i]))
+            return 1;
+    return 0;
+}
+
+int zvu_modo_filme(void) { return perguntar(VIEW_FILME) || perguntar(VIEW_SQ); }
+
 /* Chamada pela thread de botões da câmera: precisa ser curta e nunca esperar. */
 __attribute__((used, visibility("hidden"))) void zvu_dupla_evento(u32 *evento)
 {
@@ -427,11 +448,8 @@ __attribute__((used, visibility("hidden"))) void zvu_dupla_evento(u32 *evento)
     u32 borda = evento[1] & 15u;
     if (borda == APERTA) {
         engolindo = 0;
-        for (u32 i = 0; i < sizeof(telas) / sizeof(telas[0]); i++)
-            if (perguntar(telas[i]))
-                return;
         /* Em vídeo a lixeira continua com a função da Sony. */
-        if (perguntar(VIEW_FILME) || perguntar(VIEW_SQ))
+        if (zvu_painel_aberto() || zvu_modo_filme())
             return;
         engolindo = 1;
         if (!__atomic_exchange_n(&ocupado, 1, __ATOMIC_ACQUIRE)) {
@@ -456,7 +474,7 @@ static void instalar_botao(void)
         if (base[L_OBJ] && base[L_VIEW]) {
             if (!confere(L_OBJ) || !confere(L_VIEW))
                 return;
-            if (!zvu_menu_instalar(base[L_VIEW]))
+            if (!zvu_tela_instalar(base[L_OBJ]) || !zvu_menu_instalar(base[L_VIEW]))
                 return;
             zvu_volta_evento = base[L_OBJ] + OBJ_EVENTO + 9;
             zvu_desviar(base[L_OBJ] + OBJ_EVENTO, original, zvu_desvio_evento);

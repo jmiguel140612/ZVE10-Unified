@@ -106,17 +106,33 @@ static const int *ler(u32 *l, u32 chave, u32 tipo)
     return p;
 }
 
+static unsigned short pixels[480][640];
+static int telas_mostradas;
+static int img_passo(void *b, short *p) { *p = b == pixels ? 1280 : 0; return 0; }
+static int img_formato(void *b, int *f) { *f = b == pixels; return 0; }
+static int img_memoria(void *b, void **p) { *p = b; return 0; }
+static void mostrar(void *r, int n) { telas_mostradas += r && n == 1; }
+static int tela(int vezes) /* pontos acesos depois de tantas atualizações */
+{
+    static u32 r[8];
+    int n = 0;
+    r[1] = 640u << 16 | 480; r[7] = (u32)pixels;
+    while (vezes--) ((void (*)(void *, int))(OBJ + 0x6fb28d))(r, 1);
+    for (int y = 0; y < 480; y++) for (int x = 0; x < 640; x++) n += pixels[y][x] == 0xffff;
+    return n;
+}
+
 typedef struct Item { void **vt; struct Item **filhos; i32 n; void *props; struct Item *pai;
                       u32 nivel; i32 escolhido; u32 ordem, serie, estado; } Item;
 static u8 menu[0x19000] __attribute__((aligned(8)));
 static void *tabela[72];
 static Item raiz, abas[6], *lista[6];
-static const char *valores[4], *nomes[4], *titulo = "";
+static const char *valores[5], *nomes[5], *titulo = "";
 static void texto(u32 onde, const char *s)
 {
     u32 v = onde - (u32)menu;
     if (v == 0x5470) titulo = s;
-    for (u32 i = 0; i < 4; i++) {
+    for (u32 i = 0; i < 5; i++) {
         if (v == 0x9350 + i * 0x1118 + 0x7c8) nomes[i] = s;
         if (v == 0x9350 + i * 0x1118 + 0xb60) valores[i] = s;
     }
@@ -143,7 +159,7 @@ static long carregar(u32 p, u32 n) { if (*(u32 *)p != 0x464c457fu || n < 100) re
 
 static void montar(int estragar)
 {
-    static const u32 o[] = { 0x8a1794, 0x10c7c8, 0x10a1b4, 0x11573f };
+    static const u32 o[] = { 0x8a1794, 0x10c7c8, 0x10a1b4, 0x11573f, 0x69ce05, 0x69ce65, 0x69cef5 };
     static const u32 v[] = { 0x18c780, 0x1893c0, 0x18c020, 0x18b880, 0x18eab4, 0x18b88c, 0x685597, 0x4421d7,
         0x590bb5, 0x591371, 0x59140d, 0x591461, 0x591675, 0x592115, 0x592145, 0x592aa1 };
     static const u32 m[] = { 0x8a5acc };
@@ -154,7 +170,11 @@ static void montar(int estragar)
     B(0x8a1794, 0x2d,0xe9,0xf0,0x41,0x84,0xb0,0x04,0x46, 0x04,0xb0,0x00,0xbf,0xbd,0xe8,0xf0,0x41);
     thumb(0x8a17a4, evento_original);
     ligacao(0x10c7c8, criar); ligacao(0x10a1b4, f_zero); thumb(0x11573f, texto);
-    impressao(0, o, 4);
+    thumb(0x69ce05, img_passo); thumb(0x69ce65, img_formato); thumb(0x69cef5, img_memoria);
+    /* Depois do ponto: desfaz a pilha, repõe r1 e segue para mostrar(). */
+    B(0x6fb28c, 0xb0,0xb5,0x0c,0x46,0x86,0xb0,0x1c,0x49, 0x21,0x46,0x06,0xb0,0xbd,0xe8,0xb0,0x40);
+    thumb(0x6fb29c, mostrar);
+    impressao(0, o, 7);
 
     int f2 = abrir("/usr/lib/viewUnified2.so", 0xa8c000);
     ligacao(v[0], f_filme); ligacao(v[1], f_zero); ligacao(v[2], f_zero); ligacao(v[3], f_zero); ligacao(v[4], ler);
@@ -252,7 +272,7 @@ __attribute__((used, noreturn)) void principal(long *sp)
     printf(" foto=%d", foto());
     printf(" cancela=%02d/%d", apertar(0x150100e0), estado);
     if (raiz.n == 7) {
-        printf(" [%s|%s|%s|%s]", nomes[0], nomes[1], nomes[2], nomes[3]);
+        printf(" [%s|%s|%s|%s|%s]", nomes[0], nomes[1], nomes[2], nomes[3], nomes[4]);
         int r = ok(item(0)); printf(" liga=%d/%d/%s", r, estado, valores[0]);
         ok(item(1)); printf(" modo=%d/%s", modo, valores[1]);
         ok(item(2)); printf(" repetir=%d/%s", continua, valores[2]);
@@ -262,6 +282,18 @@ __attribute__((used, noreturn)) void principal(long *sp)
         gravando = 0; usleep(400000); printf("%d", ael);
         ael = 2; gravando = 1; usleep(400000); gravando = 0; usleep(400000); printf("/%d", ael); ael = 1;
         gravando = 1; usleep(400000); ok(item(3)); usleep(400000); printf("/%d/%s", ael, valores[3]); gravando = 0;
+        printf(" tela=%d", tela(20));
+        ok(item(4)); printf(" moldura=%s/%d", valores[4], tela(20));
+        printf("/%d,%d", pixels[200][199] == 0 && pixels[200][200] && pixels[200][439] && !pixels[200][440], pixels[427][300] && !pixels[428][300]);
+        for (int y = 0; y < 480; y++) for (int x = 0; x < 640; x++) pixels[y][x] = 0;
+        menu_aberto = 1; printf("/%d", tela(20)); menu_aberto = 0;
+        tela(20); ok(item(4)); printf("/%d", tela(20));
+        filme = 1; printf("/%d", tela(20)); filme = 0; tela(20);
+        ok(item(4)); ok(item(4)); ok(item(4)); printf("/%s/%d", valores[4], tela(20));
+        apertar(0x150100e0); printf(" aviso=%d", tela(20));
+        estado |= estado << 1; printf("/%d", tela(20)); estado &= 1;
+        if (estado) apertar(0x150100e0);
+        printf("/%d mostradas=%d", tela(20), telas_mostradas);
         raiz.escolhido = 1; titulo = "Sony"; redesenhar(menu, 3); printf(" outra_aba=%s", titulo);
     }
     printf(" cargas=%d popups=%d\n", cargas, popups);

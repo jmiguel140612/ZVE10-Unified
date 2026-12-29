@@ -86,4 +86,16 @@ inicio zvu_desenho_original
     add r3, r3, #0x2a8
     volta zvu_volta_desenho
 
+/* A câmera vai mostrar uma tela (r0 registros, r1 quantos). */
+inicio zvu_desvio_tela
+    push {r0, r1, r2, r3, r4, lr}
+    bl zvu_tela
+    pop {r0, r1, r2, r3, r4, lr}
+    push {r4, r5, r7, lr}
+    mov r4, r1
+    sub sp, sp, #24
+    movw r1, #0x003b                    /* constante que a função lia ao lado do código */
+    movt r1, #0x0080
+    volta zvu_volta_tela
+
     .section .note.GNU-stack, "", %progbits

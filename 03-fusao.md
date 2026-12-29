@@ -77,8 +77,16 @@ O preço é o risco: uma falha no kernel reinicia a câmera inteira, e a nossa p
 2. núcleo vazio aprovado na câmera;
 3. menus de exposição aprovados na câmera;
 4. motor separado do módulo de cor `zvc_fl4.ko`, carregado só ao ligar a função, nunca na partida;
-5. conferência dos bytes de cada função interna que ele chama. No código lido, o motor usa endereços fixos sem essa conferência;
+5. conferência dos bytes de cada função interna que ele chama. No código lido, o motor usa endereços fixos sem essa conferência. Já dá para conferir no backup (abaixo); falta a conferência na memória;
 6. corrigidas as duas falhas da #24: só atualizar a prévia depois de gravar a foto, e tentar de novo o fantasma.
+
+Depois do backup, este comando confere se o arquivo do sistema de imagem é o esperado e se o ponto do desvio está intacto:
+
+```powershell
+python -m zvu_check dupla "CAMINHO_DO_BACKUP"
+```
+
+Os 25 endereços internos que o motor chama estão em `mapa/dupla_exposicao.toml`. Todos caem dentro do `av-cam.bin`. Os projetos relatam a mesma soma desse arquivo no 2.02 e no 2.03, o que indica que o motor serve para os dois; confirmamos só com o seu backup.
 
 ## 4. Próximas fusões
 

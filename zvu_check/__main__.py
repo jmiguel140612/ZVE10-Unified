@@ -6,8 +6,8 @@ import sys
 from itertools import combinations
 from pathlib import Path
 
-from .backup import conferir
-from .bibliotecas import conferir_bibliotecas
+from .backup import conferir, ler_particoes
+from .bibliotecas import conferir_bibliotecas, conferir_dupla, ler_libmpr, regra_dupla
 from .elf import checar
 from .nucleo import (ManifestoInvalido, comparar, comparar_projetos, ler_mapa,
                      ler_modulos, verificar)
@@ -38,6 +38,8 @@ def main(argv: list[str] | None = None) -> int:
                    help="grava offline-verification.json na pasta, para a restauração")
     lib = s.add_parser("bibliotecas", help="confere no backup se os módulos servem para esta câmera")
     lib.add_argument("pasta", type=Path)
+    dup = s.add_parser("dupla", help="confere no backup os pontos que a dupla exposição de 24 MP usa")
+    dup.add_argument("pasta", type=Path)
     args = p.parse_args(argv)
     try:
         if args.cmd == "binario":
@@ -69,6 +71,16 @@ def main(argv: list[str] | None = None) -> int:
                 print("REPROVADO. Não ligue os módulos de menu nesta câmera.")
                 return 1
             print("As bibliotecas são as esperadas pelos módulos de menu.")
+            return 0
+        if args.cmd == "dupla":
+            sistema = next(p for p in ler_particoes() if p.nome == "nflasha3")
+            r = conferir_dupla(args.pasta, sistema, regra_dupla(), ler_libmpr(args.pasta))
+            for nome, estado in r.items():
+                print(f"{estado:<10} {nome}")
+            if set(r.values()) != {"igual"}:
+                print("REPROVADO. A dupla exposição de 24 MP não serve para esta câmera.")
+                return 1
+            print("Os pontos internos são os esperados. Isso não prova que a função é estável.")
             return 0
         if args.cmd == "projetos":
             mapa = ler_mapa()

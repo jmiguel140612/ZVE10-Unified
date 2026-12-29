@@ -1,0 +1,26 @@
+# Pontos internos que a dupla exposição de 24 MP usa.
+# Origem: dino2048/ZV-E10-Custom-LUT@80c00a6 (GPL-3.0), de24_engine.c e sd_update.c.
+
+# As funções do sistema de imagem ficam todas em /system/av-cam.bin, carregado em
+# 0x635c6000. O motor chama endereços fixos sem conferir os bytes; por isso só o
+# arquivo inteiro igual serve. A soma está em firmware.toml.
+base = 0x635c6000
+tamanho = 17289388
+funcoes = [
+    0x635df07c, 0x635df098, 0x635df454, 0x635df64c, 0x635df710, 0x63723438,
+    0x6396fb34, 0x6396ffd0, 0x63970228, 0x63970380, 0x63a2aa30, 0x63a2aaa4,
+    0x63a2acfc, 0x63a4b274, 0x63aa0760, 0x63aa0814, 0x63aa08f4, 0x63aa0978,
+    0x63aa09bc, 0x63aa0b60, 0x63aa0e2c, 0x63c48e0c, 0x63dbc3fe, 0x63dbc472,
+    0x63dbc4c6,
+]
+
+# Desvio na gravação da foto, dentro de /usr/lib/libmpr.so. As posições são as do
+# mapeamento de código; supomos que ele começa no byte 0 do arquivo.
+[["libmpr.so"]]
+posicao = 0x008a5acc
+bytes = "b0b582b000af0446"
+
+# Espaço que precisa estar vazio para receber o código do desvio.
+[["libmpr.so"]]
+posicao = 0x00999100
+bytes = "00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"

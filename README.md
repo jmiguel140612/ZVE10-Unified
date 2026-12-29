@@ -32,6 +32,7 @@ python -m zvu_check pares
 python -m zvu_check projetos
 python -m zvu_check backup PASTA
 python -m zvu_check bibliotecas PASTA
+python -m zvu_check dupla PASTA
 python -m unittest discover -s testes -t .
 ```
 

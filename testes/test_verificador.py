@@ -166,5 +166,15 @@ class RepositorioLimpo(unittest.TestCase):
                 self.assertIsNone(self.SEGREDOS.search((RAIZ / n).read_text(encoding="utf-8")))
 
 
+class MapaDupla(unittest.TestCase):
+    def test_pontos_dentro_do_arquivo(self):
+        from zvu_check.bibliotecas import regra_dupla
+        r = regra_dupla()
+        self.assertEqual(len(set(r["funcoes"])), 25)
+        for f in r["funcoes"]:
+            self.assertTrue(r["base"] <= f < r["base"] + r["tamanho"], hex(f))
+        self.assertEqual([len(t["bytes"]) for t in r["libmpr.so"]], [16, 104])
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -11,5 +11,5 @@ L
 apt-get -o Acquire::Check-Valid-Until=false -o Acquire::Retries=5 update -q
 apt-get -o Acquire::Retries=5 install -yq --no-install-recommends \
     gcc-12-arm-linux-gnueabi=12.2.0-14cross1 binutils-arm-linux-gnueabi=2.40-2 \
-    gcc libc6-dev python3 git e2fsprogs qemu-user-static curl ca-certificates > /tmp/apt.log 2>&1 \
+    gcc libc6-dev python3 git e2fsprogs dosfstools mtools qemu-user-static curl ca-certificates > /tmp/apt.log 2>&1 \
     || { tail -40 /tmp/apt.log; exit 1; }

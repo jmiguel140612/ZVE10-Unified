@@ -1,0 +1,13 @@
+id = "exposicao.vel_min_re"
+nome = "Velocidade mínima com ISO automático (IsoMinSS)"
+nivel = "B"
+experimental = false
+firmware = ["2.02", "2.03"]
+origem = "qn06142/zv-e10-re@a942040"
+fonte = "mods/iso_min_ss/iso_min_ss.c"
+# Escreve em bytes diferentes do módulo do Nolan, mas a mesma função (0x63BD3FDC) os consome.
+recursos_exclusivos = ["ae.velocidade_minima"]
+
+[[altera]]  # modo, denominador e numerador
+endereco = 0x0448E734
+tamanho = 10

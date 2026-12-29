@@ -1,0 +1,44 @@
+# Segredos
+.env
+.env.*
+*.pem
+*.key
+*.p12
+*.pfx
+id_rsa*
+id_ed25519*
+*token*
+credentials*.json
+secrets*
+
+# Backups e firmware da câmera: contêm número de série, senhas de Wi-Fi e código da Sony
+/backup*/
+/dumps/
+/firmware/
+*.img
+*.bin
+*.dat
+*.so
+*.ko
+*.elf
+*.exe
+*.zip
+*.7z
+
+# Mídia de teste (EXIF pode ter série e localização)
+*.ARW
+*.arw
+*.JPG
+*.jpg
+*.MP4
+*.mp4
+*.dng
+
+# Ambiente local
+__pycache__/
+*.pyc
+.venv/
+.vscode/
+.idea/
+.claude/
+build/

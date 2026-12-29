@@ -1,0 +1,140 @@
+id = "video.hires49k"
+nome = "4.9K para 1080p 4:2:2 (8 bits em contêiner de 10)"
+nivel = "B"
+experimental = true
+firmware = ["2.02", "2.03"]
+origem = "nolan2628/ZVE10-Plugin@0a875f7"
+fonte = "src/zvp_hires.c"
+recursos_compartilhados = ["encoder.avc.linha12", "encoder.avc.linha13", "encoder.avc.linha14"]
+
+[[altera]]
+endereco = 0x03E934C4
+tamanho = 4
+
+[[altera]]
+endereco = 0x0395AED2
+tamanho = 6
+
+[[altera]]
+endereco = 0x0395AFEC
+tamanho = 6
+
+[[altera]]
+endereco = 0x039253AC
+tamanho = 8
+
+[[altera]]
+endereco = 0x0368C976
+tamanho = 2
+
+[[altera]]
+endereco = 0x039FA568
+tamanho = 26
+
+[[altera]]
+endereco = 0x03E8A645
+tamanho = 6
+
+[[altera]]
+endereco = 0x03E8A658
+tamanho = 4
+
+[[altera]]
+endereco = 0x03E8A660
+tamanho = 4
+
+[[altera]]
+endereco = 0x03E8A668
+tamanho = 4
+
+[[altera]]
+endereco = 0x03E8EFC0
+tamanho = 6
+
+[[altera]]
+endereco = 0x043BB698
+tamanho = 4
+
+[[altera]]
+endereco = 0x043BB69C
+tamanho = 1
+
+[[altera]]
+endereco = 0x043BB6E0
+tamanho = 4
+
+[[altera]]
+endereco = 0x043BB6E4
+tamanho = 1
+
+[[altera]]
+endereco = 0x043BB704
+tamanho = 4
+
+[[altera]]
+endereco = 0x043BB708
+tamanho = 1
+
+[[altera]]
+endereco = 0x03E8AAF5
+tamanho = 6
+
+[[altera]]
+endereco = 0x03E8AB08
+tamanho = 20
+
+[[altera]]
+endereco = 0x03E8F1A0
+tamanho = 6
+
+[[altera]]
+endereco = 0x03E8AB59
+tamanho = 6
+
+[[altera]]
+endereco = 0x03E8AB6C
+tamanho = 20
+
+[[altera]]
+endereco = 0x03E8F1C8
+tamanho = 6
+
+[[altera]]
+endereco = 0x03E8ABBD
+tamanho = 6
+
+[[altera]]
+endereco = 0x03E8ABD0
+tamanho = 20
+
+[[altera]]
+endereco = 0x03E8F1F0
+tamanho = 6
+
+[[altera]]
+endereco = 0x03E8A6A9
+tamanho = 6
+
+[[altera]]
+endereco = 0x03E8A6BC
+tamanho = 20
+
+[[altera]]
+endereco = 0x03E8EFE8
+tamanho = 6
+
+[[altera]]
+endereco = 0x03E8A7D5
+tamanho = 6
+
+[[altera]]
+endereco = 0x03E8A7E8
+tamanho = 20
+
+[[altera]]
+endereco = 0x03E8F060
+tamanho = 6
+
+[[altera]]
+endereco = 0x039487D4
+tamanho = 42

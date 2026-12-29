@@ -1,0 +1,96 @@
+id = "video.bitrate_boost"
+nome = "Taxa de bits maior (BitrateBoost)"
+nivel = "B"
+experimental = true
+firmware = ["2.02", "2.03"]
+origem = "qn06142/zv-e10-re@a942040"
+fonte = "mods/bitrate_boost/bitrate_boost.c"
+recursos_compartilhados = ["encoder.avc.linha12", "encoder.avc.linha13", "encoder.avc.linha14"]
+
+[[altera]]  # linha 0 +0x1C
+endereco = 0x03E8A63C
+tamanho = 8
+
+[[altera]]  # linha 0 +0x38
+endereco = 0x03E8A658
+tamanho = 4
+
+[[altera]]  # linha 0 +0x40
+endereco = 0x03E8A660
+tamanho = 4
+
+[[altera]]  # linha 0 +0x48
+endereco = 0x03E8A668
+tamanho = 4
+
+[[altera]]  # linha 1 +0x1C
+endereco = 0x03E8A6A0
+tamanho = 8
+
+[[altera]]  # linha 1 +0x38
+endereco = 0x03E8A6BC
+tamanho = 4
+
+[[altera]]  # linha 1 +0x40
+endereco = 0x03E8A6C4
+tamanho = 4
+
+[[altera]]  # linha 1 +0x48
+endereco = 0x03E8A6CC
+tamanho = 4
+
+[[altera]]  # linha 4 +0x1C
+endereco = 0x03E8A7CC
+tamanho = 8
+
+[[altera]]  # linha 4 +0x38
+endereco = 0x03E8A7E8
+tamanho = 4
+
+[[altera]]  # linha 4 +0x40
+endereco = 0x03E8A7F0
+tamanho = 4
+
+[[altera]]  # linha 4 +0x48
+endereco = 0x03E8A7F8
+tamanho = 4
+
+[[altera]]  # linha 10 +0x1C
+endereco = 0x03E8AA24
+tamanho = 12
+
+[[altera]]  # linha 10 +0x38
+endereco = 0x03E8AA40
+tamanho = 20
+
+[[altera]]  # linha 11 +0x1C
+endereco = 0x03E8AA88
+tamanho = 12
+
+[[altera]]  # linha 11 +0x38
+endereco = 0x03E8AAA4
+tamanho = 20
+
+[[altera]]  # linha 12 +0x1C
+endereco = 0x03E8AAEC
+tamanho = 12
+
+[[altera]]  # linha 12 +0x38
+endereco = 0x03E8AB08
+tamanho = 20
+
+[[altera]]  # linha 13 +0x1C
+endereco = 0x03E8AB50
+tamanho = 12
+
+[[altera]]  # linha 13 +0x38
+endereco = 0x03E8AB6C
+tamanho = 20
+
+[[altera]]  # linha 14 +0x1C
+endereco = 0x03E8ABB4
+tamanho = 12
+
+[[altera]]  # linha 14 +0x38
+endereco = 0x03E8ABD0
+tamanho = 20

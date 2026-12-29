@@ -1,0 +1,13 @@
+id = "wifi.5g_dino"
+nome = "Wi-Fi de 5 GHz (dino)"
+nivel = "B"
+experimental = false
+firmware = ["2.02", "2.03"]
+origem = "dino2048/ZV-E10-Mods@0fe8b92"
+fonte = "src/zvm.c"
+recursos_exclusivos = ["wifi.menu_5ghz"]
+
+[[altera]]  # byte do menu de faixa
+alvo = "CautionConfig.so"
+endereco = 0x00D778E4
+tamanho = 1

@@ -1,0 +1,9 @@
+id = "cor.lut_nolan"
+nome = "Motor de LUT (nolan)"
+nivel = "B"
+experimental = false
+firmware = ["2.02", "2.03"]
+origem = "nolan2628/ZVE10-Plugin@0a875f7"
+fonte = "liro/zvp_color_hook.c"
+recursos_exclusivos = ["cor.gancho_isp", "lcd.calibracao", "menu.toque", "arquivo:/setting/zvc"]
+avisos = ["Tela preta ao acordar da suspensão relatada (Plugin #192)."]

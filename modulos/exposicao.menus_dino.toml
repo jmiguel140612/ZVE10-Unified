@@ -1,0 +1,9 @@
+id = "exposicao.menus_dino"
+nome = "Menus de exposição da Sony reativados (velocidade mínima, MFNR)"
+nivel = "A"
+experimental = false
+firmware = ["2.02", "2.03"]
+origem = "dino2048/ZV-E10-Mods@0fe8b92"
+fonte = "src/zvm.c"
+recursos_exclusivos = ["ae.velocidade_minima"]
+avisos = ["Com MFNR ligado, os ISOs 50, 64 e 80 somem da lista.", "MFNR: teste em câmera relatado só no 2.03."]

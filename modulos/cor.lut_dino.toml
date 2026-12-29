@@ -1,0 +1,9 @@
+id = "cor.lut_dino"
+nome = "Motor de LUT (dino)"
+nivel = "A"
+experimental = false
+firmware = ["2.02", "2.03"]
+origem = "dino2048/ZV-E10-Custom-LUT@80c00a6"
+fonte = "src/fl4_kmod"
+recursos_exclusivos = ["cor.gancho_isp", "lcd.calibracao", "menu.toque", "arquivo:/setting/zvc"]
+avisos = ["Aproxima a LUT com recursos nativos; não carrega .cube diretamente."]

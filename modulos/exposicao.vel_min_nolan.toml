@@ -1,0 +1,14 @@
+id = "exposicao.vel_min_nolan"
+nome = "Velocidade mínima por distância focal"
+nivel = "B"
+experimental = false
+firmware = ["2.02", "2.03"]
+origem = "nolan2628/ZVE10-Plugin@0a875f7"
+fonte = "src/zvp_safety_shutter.c"
+recursos_exclusivos = ["ae.velocidade_minima"]
+
+[[altera]]  # desvio da chamada para 0x63BD3FDC
+endereco = 0x03BC9572
+tamanho = 4
+original = "0af033fd"
+novo = "61f345dd"

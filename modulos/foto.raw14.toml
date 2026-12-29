@@ -1,0 +1,8 @@
+id = "foto.raw14"
+nome = "RAW de 14 bits em rajada"
+nivel = "B"
+experimental = true
+bloqueado = "O autor pediu para não usar (Plugin #161)."
+firmware = ["2.02", "2.03"]
+origem = "nolan2628/ZVE10-Plugin@0a875f7"
+fonte = "src/zvp_raw14_patch.c"

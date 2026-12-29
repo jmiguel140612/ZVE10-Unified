@@ -1,0 +1,13 @@
+id = "wifi.5g_nolan"
+nome = "Wi-Fi de 5 GHz (nolan)"
+nivel = "B"
+experimental = false
+firmware = ["2.02", "2.03"]
+origem = "nolan2628/ZVE10-Plugin@0a875f7"
+fonte = "src/zvp_wifi5g.c"
+recursos_exclusivos = ["wifi.menu_5ghz"]
+
+[[altera]]  # byte do menu de faixa
+alvo = "CautionConfig.so"
+endereco = 0x00D778E4
+tamanho = 1

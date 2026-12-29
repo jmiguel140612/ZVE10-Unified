@@ -1,0 +1,170 @@
+id = "video.opengate32"
+nome = "Open Gate 3:2 (leitura 1996x1332, arquivo 1920x1080)"
+nivel = "B"
+experimental = true
+firmware = ["2.02", "2.03"]
+origem = "nolan2628/ZVE10-Plugin@0a875f7"
+fonte = "src/zvp_opengate.c"
+recursos_exclusivos = ["sensor.modo10", "lcd.proporcao"]
+recursos_compartilhados = ["encoder.avc.linha12", "encoder.avc.linha13", "encoder.avc.linha14"]
+exclui = ["foto.raw14"]
+avisos = [
+  "Plugin #181 (aberta): câmera reinicia no 2.03 ao abrir a aba Open Gate; repetido na v1.1.4.",
+  "Plugin #175 (aberta): reinício ao gravar com RAW14 + 4:2:2 + Open Gate.",
+]
+
+[[altera]]  # MODE10
+endereco = 0x03928448
+tamanho = 2
+original = "0720"
+novo = "4420"
+
+[[altera]]  # MODE10
+endereco = 0x0392846A
+tamanho = 2
+original = "1f20"
+novo = "4420"
+
+[[altera]]  # MODE10
+endereco = 0x0392847C
+tamanho = 2
+original = "1f20"
+novo = "4420"
+
+[[altera]]  # MODE10
+endereco = 0x0392848C
+tamanho = 2
+original = "1f20"
+novo = "4420"
+
+[[altera]]  # MODE10
+endereco = 0x039284B0
+tamanho = 2
+original = "0720"
+novo = "4420"
+
+[[altera]]  # MODE10
+endereco = 0x03928598
+tamanho = 2
+original = "0520"
+novo = "4420"
+
+[[altera]]  # MODE10
+endereco = 0x0392861C
+tamanho = 2
+original = "8920"
+novo = "4420"
+
+[[altera]]  # MODE10
+endereco = 0x03928622
+tamanho = 2
+original = "1320"
+novo = "4420"
+
+[[altera]]  # MODE10
+endereco = 0x03928634
+tamanho = 2
+original = "1320"
+novo = "4420"
+
+[[altera]]  # MODE10
+endereco = 0x03928670
+tamanho = 2
+original = "0520"
+novo = "4420"
+
+[[altera]]  # MODE10
+endereco = 0x03928738
+tamanho = 2
+original = "0520"
+novo = "4420"
+
+[[altera]]  # MODE10
+endereco = 0x0392877E
+tamanho = 2
+original = "1320"
+novo = "4420"
+
+[[altera]]  # MODE10
+endereco = 0x039287A2
+tamanho = 2
+original = "0520"
+novo = "4420"
+
+[[altera]]  # TIMING24P
+endereco = 0x03E78974
+tamanho = 4
+original = "94070000"
+novo = "79090000"
+
+[[altera]]  # TIMING24P
+endereco = 0x03E78980
+tamanho = 4
+original = "94070000"
+novo = "79090000"
+
+[[altera]]  # TIMING24P
+endereco = 0x03E78B9C
+tamanho = 4
+original = "15090000"
+novo = "79090000"
+
+[[altera]]  # TIMING24P
+endereco = 0x03E78BA8
+tamanho = 4
+original = "15090000"
+novo = "79090000"
+
+[[altera]]  # SYNCRC32
+endereco = 0x0394DE4E
+tamanho = 2
+original = "0a13"
+novo = "0413"
+
+[[altera]]  # LCD_DESQ
+endereco = 0x03DC9D64
+tamanho = 2
+original = "07d0"
+novo = "05d0"
+
+[[altera]]  # LCD_DESQ
+endereco = 0x03DC9D7E
+tamanho = 2
+original = "03d0"
+novo = "05d0"
+
+[[altera]]  # SPS_SAR32
+endereco = 0x03E8AB26
+tamanho = 2
+original = "0104"
+novo = "ff1b"
+
+[[altera]]  # SPS_SAR32
+endereco = 0x03E8AB28
+tamanho = 2
+original = "0300"
+novo = "2000"
+
+[[altera]]  # SPS_SAR32
+endereco = 0x03E8AB8A
+tamanho = 2
+original = "0104"
+novo = "ff1b"
+
+[[altera]]  # SPS_SAR32
+endereco = 0x03E8AB8C
+tamanho = 2
+original = "0300"
+novo = "2000"
+
+[[altera]]  # SPS_SAR32
+endereco = 0x03E8ABEE
+tamanho = 2
+original = "0104"
+novo = "ff1b"
+
+[[altera]]  # SPS_SAR32
+endereco = 0x03E8ABF0
+tamanho = 2
+original = "0300"
+novo = "2000"

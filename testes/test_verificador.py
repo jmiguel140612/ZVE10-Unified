@@ -1,0 +1,158 @@
+import re
+import subprocess
+import tempfile
+import unittest
+from pathlib import Path
+
+from zvu_check.__main__ import main
+from zvu_check.nucleo import (RAIZ, ManifestoInvalido, Trecho, comparar,
+                              comparar_projetos, ler_mapa, ler_modulo,
+                              ler_modulos, verificar)
+
+BASE = '''id = "x"
+nome = "X"
+nivel = "B"
+experimental = false
+firmware = ["2.03"]
+origem = "o"
+fonte = "f"
+'''
+
+
+def ler_texto(texto: str, nome: str = "x"):
+    with tempfile.TemporaryDirectory() as d:
+        p = Path(d) / f"{nome}.toml"
+        p.write_text(texto, encoding="utf-8")
+        return ler_modulo(p)
+
+
+class Trechos(unittest.TestCase):
+    def test_limites(self):
+        t = Trecho("av-cam", 100, 4)
+        self.assertTrue(t.sobrepoe(Trecho("av-cam", 103, 1)))
+        self.assertTrue(t.sobrepoe(Trecho("av-cam", 90, 50)))
+        self.assertFalse(t.sobrepoe(Trecho("av-cam", 104, 4)))
+        self.assertFalse(t.sobrepoe(Trecho("av-cam", 96, 4)))
+        self.assertFalse(t.sobrepoe(Trecho("libObj.so", 100, 4)))
+
+
+class Manifestos(unittest.TestCase):
+    def test_valido(self):
+        self.assertEqual(ler_texto(BASE).id, "x")
+
+    def test_invalidos(self):
+        a = "[[altera]]\nendereco = 0x03928448\ntamanho = 2\n"
+        casos = {
+            "campo desconhecido": BASE + 'recurso_exclusivo = ["a"]\n',
+            "id diferente": BASE.replace('id = "x"', 'id = "y"'),
+            "nível": BASE.replace('"B"', '"Z"'),
+            "sem firmware": BASE.replace('["2.03"]', "[]"),
+            "falta campo": BASE.replace('origem = "o"\n', ""),
+            "texto no lugar de lista": BASE + 'exclui = "abc"\n',
+            "fora da faixa": BASE + a.replace("0x03928448", "0x10"),
+            "tamanho zero": BASE + a.replace("= 2", "= 0"),
+            "original sem novo": BASE + a + 'original = "0720"\n',
+            "bytes a menos": BASE + a + 'original = "07"\nnovo = "4420"\n',
+            "não hexadecimal": BASE + a + 'original = "zzzz"\nnovo = "4420"\n',
+            "repetido": BASE + a + a,
+            "TOML quebrado": BASE + "[[altera",
+        }
+        for nome, texto in casos.items():
+            with self.subTest(nome), self.assertRaises(ManifestoInvalido):
+                ler_texto(texto)
+
+
+class ConflitosDaAuditoria(unittest.TestCase):
+    """Critério da etapa 0: detectar sozinho os conflitos da seção 6."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.mods, cls.mapa = ler_modulos(), ler_mapa()
+
+    def regras(self, a, b, grave=True):
+        return {x.regra for x in comparar(self.mods[a], self.mods[b]) if x.grave == grave}
+
+    def test_plugin_x_custom_lut(self):
+        r = comparar_projetos(self.mapa, "Plugin", "CustomLUT")
+        self.assertEqual(len(r["av_cam"]), 41)
+        self.assertGreaterEqual(len(r["interface"]), 26)
+        self.assertEqual(r["pastas"], ["/setting/zvc"])
+        self.assertIn("dono", self.regras("cor.lut_nolan", "cor.lut_dino"))
+
+    def test_plugin_x_mods(self):
+        r = comparar_projetos(self.mapa, "Plugin", "Mods")
+        self.assertEqual(r["interface"], ["0x00D778E4"])
+        self.assertEqual(len(r["chaves_backup"]), 3)
+        self.assertIn("bytes", self.regras("wifi.5g_nolan", "wifi.5g_dino"))
+
+    def test_plugin_x_isominss(self):
+        self.assertIn("0x03BD3FDC", comparar_projetos(self.mapa, "Plugin", "RE-mods")["av_cam"])
+        self.assertIn("dono", self.regras("exposicao.vel_min_nolan", "exposicao.vel_min_re"))
+
+    def test_hires_x_bitrate(self):
+        self.assertIn("bytes", self.regras("video.hires49k", "video.bitrate_boost"))
+
+    def test_hires_x_opengate_so_aviso_de_linhas(self):
+        self.assertEqual(self.regras("video.hires49k", "video.opengate32"), set())
+        self.assertEqual(self.regras("video.hires49k", "video.opengate32", False), {"compartilhado"})
+
+    def test_custom_lut_x_mods_so_interface(self):
+        r = comparar_projetos(self.mapa, "CustomLUT", "Mods")
+        self.assertEqual(r["av_cam"], [])
+        self.assertEqual(r["interface"], ["0x00B8E0CB", "0x00FAB968"])
+
+    def test_quantidade_de_trechos(self):
+        self.assertEqual(len(self.mods["video.hires49k"].trechos), 33)
+        self.assertEqual(len(self.mods["video.opengate32"].trechos), 26)
+
+
+class Selecao(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.mods = ler_modulos()
+
+    def regras(self, *ids, fw="2.03"):
+        return {a.regra for a in verificar(self.mods, list(ids), fw).achados if a.grave}
+
+    def test_regras(self):
+        self.assertEqual(self.regras("exposicao.menus_dino", "cor.lut_dino"), set())
+        self.assertEqual(self.regras("video.hires49k", "video.opengate32"), {"experimental"})
+        self.assertIn("bloqueado", self.regras("foto.raw14"))
+        self.assertIn("exclui", self.regras("foto.raw14", "video.opengate32"))
+        self.assertEqual(self.regras("cor.lut_dino", fw="9.99"), {"firmware"})
+
+    def test_ordem_e_repeticao_nao_mudam_resultado(self):
+        self.assertEqual(self.regras("wifi.5g_dino", "wifi.5g_nolan"),
+                         self.regras("wifi.5g_nolan", "wifi.5g_dino"))
+        self.assertEqual(self.regras("cor.lut_dino", "cor.lut_dino"), set())
+
+    def test_codigos_de_saida(self):
+        self.assertEqual(main(["verificar", "cor.lut_dino"]), 0)
+        self.assertEqual(main(["verificar", "foto.raw14"]), 1)
+        self.assertEqual(main(["verificar", "nao.existe"]), 2)
+
+
+class RepositorioLimpo(unittest.TestCase):
+    """Barra segredos, backups da câmera e binários versionados por engano."""
+
+    PROIBIDOS = re.compile(
+        r"(^|/)\.env(\.|$)|(^|/)id_(rsa|ed25519)|"
+        r"\.(pem|key|p12|pfx|img|bin|dat|so|ko|elf|exe|zip|7z|arw|jpe?g|mp4|dng)$", re.I)
+    SEGREDOS = re.compile(
+        r"gh[pousr]_[A-Za-z0-9]{30,}|github_pat_\w{30,}|sk-[A-Za-z0-9_-]{24,}|AKIA[0-9A-Z]{16}|"
+        r"-----BEGIN [A-Z ]*PRIVATE KEY|[A-Za-z]:[\\/]Users[\\/]\w+|"
+        r"[\w.+-]+@(gmail|hotmail|outlook|yahoo|icloud)\.")
+
+    def test_arquivos_versionados(self):
+        nomes = subprocess.run(["git", "-C", str(RAIZ), "ls-files", "-z"], check=True,
+                               capture_output=True, encoding="utf-8").stdout.split("\0")
+        nomes = [n for n in nomes if n]
+        self.assertTrue(nomes)
+        for n in nomes:
+            with self.subTest(n):
+                self.assertIsNone(self.PROIBIDOS.search(n))
+                self.assertIsNone(self.SEGREDOS.search((RAIZ / n).read_text(encoding="utf-8")))
+
+
+if __name__ == "__main__":
+    unittest.main()

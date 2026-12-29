@@ -531,17 +531,25 @@ static void mistura_nao_cabe(const Caso *c)
     sem_restos();
 }
 
+static uint32_t sorte(void)
+{
+    static uint32_t s = 12345;
+    s = s * 1664525u + 1013904223u;
+    return s >> 8;
+}
+
 static void lixo_no_jpeg(const Caso *c)
 {
     (void)c;
-    uint32_t s = 12345;
-    #define SORTE() (s = s * 1664525u + 1013904223u, s >> 8)
     uint8_t base[400], qy[64], qc[64];
     for (int i = 0; i < 300000; i++) {
-        uint32_t n = 175 + SORTE() % 225;
+        uint32_t n = 175 + sorte() % 225;
         jpeg(base, n < 200 ? 200 : n, 1920, 1280, 5, i & 1, 1);
-        for (uint32_t k = SORTE() % 6; k; k--) base[SORTE() % n] = (uint8_t)(SORTE() & 1 ? 0xff : SORTE());
-        uint32_t t = SORTE() % n + 1, w = 0, h = 0, e = 0;
+        for (uint32_t k = sorte() % 6; k; k--) {
+            uint32_t onde = sorte() % n;
+            base[onde] = (uint8_t)(k & 1 ? 0xff : sorte());
+        }
+        uint32_t t = sorte() % n + 1, w = 0, h = 0, e = 0;
         int soi, q;
         uint8_t *p = malloc(t);
         memcpy(p, base, t);

@@ -168,7 +168,7 @@ Nenhum dos dois plugins grandes procura pelo outro antes de se instalar.
 Mesmo os projetos "só em RAM" gravam itens permanentes:
 
 - arquivos em `/setting` ou `/log` e a configuração que os carrega na partida;
-- a **invalidação da imagem de partida rápida (WBI)**. Sem ela, a câmera restaura um estado salvo e ignora o plugin, mesmo sem bateria. O Dino zera 512 bytes de `nflasha5`; o Nolan usa um comando do próprio sistema. Segundo o Dino, a imagem não volta sozinha, e a partida a frio fica um pouco mais lenta;
+- a **invalidação da imagem de partida rápida (WBI)**. Sem ela, a câmera restaura um estado salvo e ignora o plugin, mesmo sem bateria. O Dino zera 512 bytes de `nflasha5`; o Nolan usa um comando do próprio sistema. Segundo o Dino, a imagem não volta sozinha, e a partida a frio fica um pouco mais lenta. **A documentação do Astra contradiz isso** e afirma que zerar esse cabeçalho impede a câmera de ligar;
 - no Plugin, chaves de configuração de vídeo em câmeras NTSC.
 
 ### 7.2 Níveis de falha
@@ -196,6 +196,14 @@ Mesmo os projetos "só em RAM" gravam itens permanentes:
 - Unir os projetos obriga a publicar o resultado sob **GPL-3.0**, mantendo os avisos MIT.
 - Parte do Fastboot do toolkit deriva de um repositório sem licença de redistribuição declarada. Use como ferramenta externa; não incorpore o código.
 - Os autores do Plugin pedem que não se criem instaladores de um clique. A instalação guiada, passo a passo, respeita isso e é mais segura.
+
+### 7.5 Correções de 29/12/2026, segunda leitura
+
+- **`/tmp` não é memória RAM.** Na ZV-E10 ele fica na partição interna `nflasha10`, junto de `/etc`, com pouco espaço livre. A primeira versão do nosso núcleo gravava um registro ali; foi corrigida.
+- **Zerar a WBI é ponto de contradição** entre os projetos. O nosso não fará isso.
+- **A entrada em Fastboot funciona no 2.03** segundo o autor do toolkit, que diz tê-la usado numa câmera com essa versão ([toolkit #8](https://github.com/dino2048/zv-e10-toolkit/issues/8)). A mesma issue traz um dono que não conseguiu, usando outras placas.
+
+O plano completo está em [02-backup-e-recuperacao.md](02-backup-e-recuperacao.md).
 
 ## 8. Arquitetura proposta
 
@@ -245,7 +253,7 @@ exige_modo: [filme, XAVC_S_HD]
 3. **O período de teste precisa cobrir iniciar, gravar, parar e salvar.** No #175, a proteção de 10 segundos venceu antes de a gravação começar.
 4. **Um recurso experimental por vez.**
 5. **Compilador fixo e conferência estrutural do binário.** Só passar no verificador atual não basta (#59).
-6. **Pasta própria, `/setting/zvu`**, sem reutilizar as dos outros projetos.
+6. **Pasta própria, `/setting/zvu`**, sem reutilizar as dos outros projetos. Nenhuma gravação fora da partição `/setting`.
 7. **Detectar plugins existentes e recusar a instalação** se houver algum.
 
 ### 8.5 Módulos e ordem
@@ -283,7 +291,6 @@ As etapas 3 a 5 exigem sua autorização explícita, uma a uma. Sem a etapa 3 co
 - Qual dupla exposição dá melhor resultado: a do Dino usa o hardware e entrega 24 MP; a do Nolan decodifica os JPEGs por software. Falta comparar os arquivos.
 - Qual motor de LUT tem menor erro de cor. Cada projeto mede de um jeito.
 - Quanto tempo o RAW 4K por USB se sustenta além dos 101 quadros publicados.
-- Se a sua câmera é PAL ou NTSC, e se já teve algum plugin instalado.
 
 ## 11. Fontes principais
 

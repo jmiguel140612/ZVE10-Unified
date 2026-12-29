@@ -1,10 +1,12 @@
 from __future__ import annotations
 
 import argparse
+import json
 import sys
 from itertools import combinations
 from pathlib import Path
 
+from .backup import conferir
 from .elf import checar
 from .nucleo import (ManifestoInvalido, comparar, comparar_projetos, ler_mapa,
                      ler_modulos, verificar)
@@ -29,6 +31,10 @@ def main(argv: list[str] | None = None) -> int:
     s.add_parser("projetos", help="compara os projetos originais entre si")
     b = s.add_parser("binario", help="checa a estrutura do binário do núcleo")
     b.add_argument("arquivo", type=Path)
+    k = s.add_parser("backup", help="confere um backup da câmera já salvo no PC")
+    k.add_argument("pasta", type=Path)
+    k.add_argument("--relatorio", action="store_true",
+                   help="grava offline-verification.json na pasta, para a restauração")
     args = p.parse_args(argv)
     try:
         if args.cmd == "binario":
@@ -38,6 +44,20 @@ def main(argv: list[str] | None = None) -> int:
             if not problemas:
                 print("Estrutura aceita. Isso não prova que o binário é seguro na câmera.")
             return 1 if problemas else 0
+        if args.cmd == "backup":
+            laudo = conferir(args.pasta)
+            for x in laudo.avisos:
+                print(f"AVISO    {x}")
+            for x in laudo.problemas:
+                print(f"PROBLEMA {x}")
+            if not laudo.aprovado:
+                print("BACKUP REPROVADO. Não altere a câmera com ele.")
+                return 1
+            if args.relatorio:
+                with (args.pasta / "offline-verification.json").open("x", encoding="utf-8") as f:
+                    json.dump(laudo.relatorio, f, indent=2)
+            print("Backup íntegro. Isso não prova que a restauração funciona.")
+            return 0
         if args.cmd == "projetos":
             mapa = ler_mapa()
             for a, b in combinations(mapa["projetos"], 2):
@@ -59,7 +79,7 @@ def main(argv: list[str] | None = None) -> int:
         print("Sem conflito conhecido. Isso não prova que a combinação é segura na câmera."
               if r.aprovado else "REPROVADO")
         return 0 if r.aprovado else 1
-    except (ManifestoInvalido, KeyError, OSError) as e:
+    except (ManifestoInvalido, KeyError, OSError, ValueError) as e:
         print(f"Erro: {e.args[0] if isinstance(e, KeyError) else e}", file=sys.stderr)
         return 2
 

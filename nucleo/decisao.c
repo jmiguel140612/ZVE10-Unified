@@ -25,12 +25,12 @@ int zvu_e_firmware_suportado(const char *texto, long n)
     return n == k && iguais(texto, fw, k);
 }
 
-int zvu_ler_contador(const char *texto, long n)
+int zvu_ler_estado(const char *texto, long n)
 {
-    if (n == 2 && texto[1] == '\n')
-        n = 1;
-    if (n != 1 || texto[0] < '0' || texto[0] > '9')
-        return ZVU_CONTADOR_INVALIDO;
+    if (n != ZVU_TAM_ESTADO || texto[0] < '0' || texto[0] > '9' || texto[2] != '\n')
+        return ZVU_ESTADO_INVALIDO;
+    if (texto[1] != '-' && texto[1] != 'A' && texto[1] != 'S')
+        return ZVU_ESTADO_INVALIDO;
     return texto[0] - '0';
 }
 
@@ -42,9 +42,7 @@ enum zvu_decisao zvu_decidir(int processo_ok, int firmware_ok, int desligado, in
         return ZVU_OUTRO_FIRMWARE;
     if (desligado)
         return ZVU_DESLIGADO;
-    if (contador == ZVU_CONTADOR_AUSENTE)
-        return ZVU_ATIVAR;
     if (contador < 0)
-        return ZVU_CONTADOR_RUIM;
+        return ZVU_ESTADO_RUIM;
     return contador >= ZVU_MAX_TENTATIVAS ? ZVU_MODO_SEGURO : ZVU_ATIVAR;
 }

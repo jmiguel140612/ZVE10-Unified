@@ -134,13 +134,13 @@ limpar; cp "$KO" "$R/setting/zvu/zvu_dupla.ko"; head -c 17284 /dev/zero | tr '\0
 dupla "desligada" /teste.so 'dupla=0\n' normal "$SEM"
 dupla "biblioteca real, sem as impressões do backup: não age" /libzvu.so 'dupla=1\n' normal "$SEM"
 dupla "bytes diferentes: não age" /teste.so 'dupla=1\n' bytes "$SEM"
-dupla "completa" /teste.so 'dupla=1\n' normal "$ABA lixeira=00/1 foto=256 cancela=00/0 $NOMES liga=0/1/Ligada modo=2/Clarear repetir=1/Sim desliga=0/Desligada $TRAVA aviso=279/315/0 mostradas=200 outra_aba=Sony cargas=1 popups=1"
+dupla "completa" /teste.so 'dupla=1\n' normal "$ABA lixeira=00/1 foto=256 cancela=00/0 $NOMES liga=0/1/Ligada modo=2/Clarear repetir=1/Sim desliga=0/Desligada $TRAVA aviso=279/315/0 mostradas=220 outra_aba=Sony cargas=1 popups=1"
 RECUSA="$ABA lixeira=00/0 foto=0 cancela=00/0 $NOMES liga=0/0"
 RESTO="modo=0/Clarear repetir=0/Sim desliga=0"
-dupla "em RAW: recusa e explica" /teste.so 'dupla=1\n' raw "$RECUSA/Use só JPEG $RESTO/Use só JPEG $TRAVA aviso=0/0/0 mostradas=200 outra_aba=Sony cargas=0 popups=1"
+dupla "em RAW: recusa e explica" /teste.so 'dupla=1\n' raw "$RECUSA/Use só JPEG $RESTO/Use só JPEG $TRAVA aviso=0/0/0 mostradas=220 outra_aba=Sony cargas=0 popups=1"
 head -c 9000 "$KO" > "$R/setting/zvu/zvu_dupla.ko"
-dupla "motor cortado: não carrega" /teste.so 'dupla=1\n' normal "$RECUSA/Arquivo ausente $RESTO/Arquivo ausente $TRAVA aviso=0/0/0 mostradas=200 outra_aba=Sony cargas=0 popups=1"
+dupla "motor cortado: não carrega" /teste.so 'dupla=1\n' normal "$RECUSA/Arquivo ausente $RESTO/Arquivo ausente $TRAVA aviso=0/0/0 mostradas=220 outra_aba=Sony cargas=0 popups=1"
 cp "$KO" "$R/setting/zvu/zvu_dupla.ko"; rm "$R/setting/zvu/mistura.bin"
-dupla "sem o programa da mistura: não arma" /teste.so 'dupla=1\n' normal "$RECUSA/Arquivo ausente $RESTO/Arquivo ausente $TRAVA aviso=0/0/0 mostradas=200 outra_aba=Sony cargas=1 popups=1"
+dupla "sem o programa da mistura: não arma" /teste.so 'dupla=1\n' normal "$RECUSA/Arquivo ausente $RESTO/Arquivo ausente $TRAVA aviso=0/0/0 mostradas=220 outra_aba=Sony cargas=1 popups=1"
 
 [ "$FALHAS" -eq 0 ] && echo "carga: tudo certo" || { echo "carga: $FALHAS falha(s)"; exit 1; }

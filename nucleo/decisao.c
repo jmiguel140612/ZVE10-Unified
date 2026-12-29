@@ -52,8 +52,10 @@ unsigned zvu_ler_modulos(const char *texto, long n)
         for (unsigned k = 0; k < sizeof(mods) / sizeof(mods[0]); k++)
             if (fim - i == mods[k].tam + 1 && iguais(texto + i, mods[k].nome, mods[k].tam))
                 bit = mods[k].bit;
+        if (!bit || vistos & bit)
+            return 0;
         char v = texto[fim - 1];
-        if (!bit || vistos & bit || (v != '0' && v != '1'))
+        if (v != '0' && v != '1')
             return 0;
         vistos |= bit;
         if (v == '1')

@@ -167,26 +167,26 @@ static int confere(u32 lib)
     return vistos == total[lib];
 }
 
-int zvu_iguais(const ZvuTroca *t)
+int zvu_iguais(u32 onde, const u32 *original, u32 n)
 {
-    for (u32 i = 0; i < t->n; i++)
-        if (((volatile u32 *)(uintptr_t)t->onde)[i] != t->original[i])
+    for (u32 i = 0; i < n; i++)
+        if (((volatile u32 *)(uintptr_t)onde)[i] != original[i])
             return 0;
     return 1;
 }
 
-int zvu_trocar(const ZvuTroca *t)
+int zvu_trocar(u32 onde, const u32 *original, const u32 *novo, u32 n)
 {
-    volatile u32 *p = (volatile u32 *)(uintptr_t)t->onde;
-    if (!zvu_iguais(t))
+    volatile u32 *p = (volatile u32 *)(uintptr_t)onde;
+    if (!zvu_iguais(onde, original, n))
         return 0;
-    u32 fim = t->onde + 4 * t->n;
-    u32 pagina = t->onde & ~0xfffu, tam = ((fim - 1) & ~0xfffu) - pagina + 0x1000;
+    u32 fim = onde + 4 * n;
+    u32 pagina = onde & ~0xfffu, tam = ((fim - 1) & ~0xfffu) - pagina + 0x1000;
     if (zvu_sys(S_MPROTECT, (long)pagina, (long)tam, 7, 0) != 0)
         return 0;
-    for (u32 i = 0; i < t->n; i++)
-        p[i] = t->novo[i];
-    zvu_sys(S_CACHEFLUSH, (long)t->onde, (long)fim, 0, 0);
+    for (u32 i = 0; i < n; i++)
+        p[i] = novo[i];
+    zvu_sys(S_CACHEFLUSH, (long)onde, (long)fim, 0, 0);
     zvu_sys(S_MPROTECT, (long)pagina, (long)tam, 5, 0);
     return 1;
 }
@@ -195,8 +195,7 @@ int zvu_trocar(const ZvuTroca *t)
 int zvu_desviar(u32 onde, const u32 original[2], void (*destino)(void))
 {
     const u32 salto[2] = { 0xf000f8dfu, (u32)(uintptr_t)destino };
-    const ZvuTroca t = { onde, original, salto, 2 };
-    return zvu_trocar(&t);
+    return zvu_trocar(onde, original, salto, 2);
 }
 
 u32 zvu_fn(u32 lib, u32 posicao)

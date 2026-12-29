@@ -234,28 +234,21 @@ int zvu_menu_instalar(u32 view)
 {
     static const u32 retangulo[2] = { 0x00000215, 0x0042005b }, vazio[2] = { 0, 0 };
     static const u32 fundo6 = 0x020cc146, fundo7 = 0x0205cb44;
-    const ZvuTroca trocas[] = {
-        { view + 0xa8b278, vazio, retangulo, 2 }, /* moldura da sétima aba */
-        { view + 0xa8b2f8, vazio, retangulo, 2 },
-        { view + 0xa8afd8, &fundo7, &fundo6, 1 },
-    };
     static const u32 raiz[2] = { 0xaf004604, 0xf500b151 }, ok[2] = { 0x33c2f500, 0x732cf503 },
                      desenho[2] = { 0x33c2f500, 0x732af503 };
-    for (int i = 0; i < 3; i++)
-        if (!zvu_iguais(&trocas[i]))
-            return 0;
-    const ZvuTroca pontos[] = { { view + VIEW_RAIZ, raiz, 0, 2 }, { view + VIEW_OK, ok, 0, 2 },
-                                { view + VIEW_DESENHO, desenho, 0, 2 } };
-    for (int i = 0; i < 3; i++)
-        if (!zvu_iguais(&pontos[i]))
-            return 0;
+    /* Chamadas diretas, sem tabela: ponteiros em tabela exigiriam ajustes do carregador. */
+    const u32 moldura1 = view + 0xa8b278, moldura2 = view + 0xa8b2f8, fundo = view + 0xa8afd8;
+    if (!zvu_iguais(moldura1, vazio, 2) || !zvu_iguais(moldura2, vazio, 2) || !zvu_iguais(fundo, &fundo7, 1) ||
+        !zvu_iguais(view + VIEW_RAIZ, raiz, 2) || !zvu_iguais(view + VIEW_OK, ok, 2) ||
+        !zvu_iguais(view + VIEW_DESENHO, desenho, 2))
+        return 0;
     zvu_volta_raiz = view + 0x861ef9;
     zvu_volta_raiz_nula = view + 0x861f05;
     zvu_volta_ok = view + VIEW_OK + 9;
     zvu_volta_desenho = view + VIEW_DESENHO + 9;
-    for (int i = 0; i < 3; i++)
-        if (!zvu_trocar(&trocas[i]))
-            return 0;
+    if (!zvu_trocar(moldura1, vazio, retangulo, 2) || !zvu_trocar(moldura2, vazio, retangulo, 2) ||
+        !zvu_trocar(fundo, &fundo7, &fundo6, 1))
+        return 0;
     /* A aba só aparece com o desvio da raiz; por isso ele é o último. */
     return zvu_desviar(view + VIEW_OK, ok, zvu_desvio_ok) &&
            zvu_desviar(view + VIEW_DESENHO, desenho, zvu_desvio_desenho) &&

@@ -17,10 +17,9 @@ int zvu_dupla_armada(void);
 void zvu_dupla_ajustar(void);
 
 /* Troca de palavras em código ou dados de uma biblioteca carregada. */
-typedef struct { uint32_t onde; const uint32_t *original, *novo; uint32_t n; } ZvuTroca;
 uint32_t zvu_fn(uint32_t lib, uint32_t posicao);
-int zvu_iguais(const ZvuTroca *t);
-int zvu_trocar(const ZvuTroca *t);
+int zvu_iguais(uint32_t onde, const uint32_t *original, uint32_t n);
+int zvu_trocar(uint32_t onde, const uint32_t *original, const uint32_t *novo, uint32_t n);
 int zvu_desviar(uint32_t onde, const uint32_t original[2], void (*destino)(void));
 
 int zvu_menu_instalar(uint32_t view);

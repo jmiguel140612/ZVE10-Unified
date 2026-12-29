@@ -1,0 +1,9 @@
+id = "foto.dupla_nolan"
+nome = "Dupla exposição por software (nolan)"
+nivel = "B"
+experimental = true
+firmware = ["2.02", "2.03"]
+origem = "nolan2628/ZVE10-Plugin@0a875f7"
+fonte = "src/zvp_double_exp.c"
+recursos_exclusivos = ["foto.gravacao_jpeg", "visor.sobreposicao"]
+avisos = ["Até cerca de 6 MP.", "Issue 165: 4 reinícios em 11 tentativas em HD, no 2.02."]

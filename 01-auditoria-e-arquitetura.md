@@ -261,7 +261,7 @@ exige_modo: [filme, XAVC_S_HD]
 | Ordem | Módulo | Origem | Motivo |
 | --- | --- | --- | --- |
 | 1 | Núcleo, registro e diagnóstico | Nolan + novo | Tudo depende dele |
-| 2 | Exposição: velocidade mínima, MFNR | Dino Mods | Funções da Sony, mais úteis em esporte |
+| 2 | Exposição: velocidade mínima, MFNR (integrado, ver [03-fusao.md](03-fusao.md)) | Dino Mods | Funções da Sony, mais úteis em esporte |
 | 3 | Cor: um motor de LUT | comparar os dois; o do Dino larga na frente | Falhas ao acordar no do Nolan |
 | 4 | Dupla exposição e bracketing | comparar os dois | Úteis, com falhas conhecidas |
 | 5 | Vídeo: 4.9K → 1080p 4:2:2, 8 bits | Nolan | Sem o rótulo de 10 bits |

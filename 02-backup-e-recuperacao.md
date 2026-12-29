@@ -1,6 +1,8 @@
 # Backup e recuperação da câmera
 
-Data: 29/12/2026. Alvo: ZV-E10 de primeira geração, firmware 2.03, NTSC, sem plugins, PC com Windows.
+Data: 29/12/2026. Alvo: ZV-E10 de primeira geração, firmware 2.03, NTSC, sem plugins. Computadores: PC com Windows e MacBook Air M5.
+
+**Plano: usar o Mac nas etapas 2 e 3.** O autor validou o Fastboot em macOS, e no Mac o backup dispensa a troca de driver. O PC fica com a segunda cópia. O modelo M5 não aparece nos relatos que li.
 
 **Nada deste roteiro foi executado por nós.** Ele vem da leitura do [zv-e10-toolkit](https://github.com/dino2048/zv-e10-toolkit) (commit `695365a`) e dos relatos nas issues. Cada parte que toca na câmera precisa de autorização própria.
 
@@ -18,7 +20,7 @@ Data: 29/12/2026. Alvo: ZV-E10 de primeira geração, firmware 2.03, NTSC, sem p
 
 ### O que ainda pode dar errado
 
-- **O Fastboot só foi validado em macOS.** Em Windows, o autor não garante. É a maior incerteza para este PC.
+- **O Fastboot só foi validado em macOS.** Em Windows, o autor não garante. Por isso a etapa 3 será feita no Mac.
 - **Um dono de ZV-E10 não conseguiu entrar** ([toolkit #8](https://github.com/dino2048/zv-e10-toolkit/issues/8)). Ele usou outras placas (RK3588 e ESP32), não o Pico. Não encontrei o desfecho.
 - **Os dois donos do caso #59 ainda esperavam as peças** no último comentário que li. Esse caso não prova que a recuperação funcionou.
 - O caso completo publicado, com gravação, conferência e religamento, é de uma ILCE-6100, com o mesmo processador.
@@ -36,6 +38,28 @@ Data: 29/12/2026. Alvo: ZV-E10 de primeira geração, firmware 2.03, NTSC, sem p
 
 **Risco: baixo, não zero.** A leitura não altera partições de sistema. O modo de serviço envia três arquivos temporários para `/tmp/jiritsu`, na memória interna, e os apaga ao fechar. Se a sessão cair, eles ficam lá; o toolkit tem uma ferramenta para limpar. A pasta vazia `/tmp/jiritsu` pode permanecer. Segundo o toolkit, a própria autenticação da Sony também pode atualizar dois arquivos dela, `/setting/.etools` e `/setting/.hasp`. Portanto não é um método sem nenhuma gravação.
 
+### No Mac
+
+Instale o [Homebrew](https://brew.sh) se ainda não tiver. Depois, no Terminal:
+
+```sh
+xcode-select --install
+brew install libusb android-platform-tools python
+git clone https://github.com/dino2048/zv-e10-toolkit.git
+cd zv-e10-toolkit && git checkout --detach 695365af03ae4208cb4fc5356403b0233fa04cb8
+cd linux && ./scripts/setup.sh
+./scripts/run_terminal.sh --backend jiritsu --firmware 2.03 --owner-authorized-exec --idle-timeout 3600
+```
+
+O macOS pede a senha de administrador para acessar o USB. Em outra janela, na mesma pasta, espere `ready` e peça as duas leituras:
+
+```sh
+.venv/bin/python -B host/zve10_terminal_client.py --timeout 7200 --request-json '{"action":"raw-backup","passes":2,"chunk_kib":4096}'
+.venv/bin/python -B host/zve10_terminal_client.py --request-json '{"action":"close"}'
+```
+
+As regras de "Fazer" e "Conferir", abaixo, valem igual. Deixe o Mac na tomada e sem suspender: `caffeinate -d` em outra janela. No Mac, pule o Zadig.
+
 ### Antes
 
 - 5 GB livres no PC e, de preferência, outro disco para a segunda cópia.
@@ -43,9 +67,9 @@ Data: 29/12/2026. Alvo: ZV-E10 de primeira geração, firmware 2.03, NTSC, sem p
 - Cartão SD fora da câmera.
 - Câmera no modo USB **Armazenamento em massa** (Mass Storage), não em automático nem MTP.
 - PC sem suspender durante o processo.
-- Driver `libusb-win32` instalado pelo Zadig para dois dispositivos: `054C:0D95` e, depois, `054C:0336`. **Confira o nome antes de clicar em Replace Driver**: trocar o driver do dispositivo errado desativa outro aparelho do PC. Enquanto ele estiver ativo, a câmera não aparece como disco. É reversível pelo Gerenciador de Dispositivos.
+- Só no Windows: driver `libusb-win32` instalado pelo Zadig para dois dispositivos: `054C:0D95` e, depois, `054C:0336`. **Confira o nome antes de clicar em Replace Driver**: trocar o driver do dispositivo errado desativa outro aparelho do PC. Enquanto ele estiver ativo, a câmera não aparece como disco. É reversível pelo Gerenciador de Dispositivos.
 
-### Preparar o toolkit (sem câmera)
+### No Windows: preparar o toolkit (sem câmera)
 
 Isto baixa programas de terceiros. Rode fora da pasta deste repositório.
 
@@ -121,7 +145,7 @@ Trocar VBUS por outro pino pode danificar a câmera. Montar tudo desligado e con
 5. Ler `nflasha7` e comparar com o backup. Ela é montada só para leitura, então deve ser igual.
 6. `fastboot reboot`: a câmera volta ao normal.
 
-**A etapa só conta como pronta com os seis itens feitos neste PC.** Se o Windows falhar no item 4 ou 5, o plano é refazer num Mac antes de gravar qualquer coisa.
+**A etapa só conta como pronta com os seis itens feitos no computador que será usado na recuperação.**
 
 ## 5. Se a câmera não ligar
 

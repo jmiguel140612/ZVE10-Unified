@@ -1,0 +1,9 @@
+id = "foto.dupla_dino"
+nome = "Dupla exposição de 24 MP por hardware (dino)"
+nivel = "B"
+experimental = true
+firmware = ["2.02", "2.03"]
+origem = "dino2048/ZV-E10-Custom-LUT@80c00a6"
+fonte = "src/fl4_kmod/de24_engine.c"
+recursos_exclusivos = ["foto.gravacao_jpeg", "visor.sobreposicao"]
+avisos = ["Módulo de kernel: uma falha reinicia a câmera e a proteção do núcleo não alcança.", "Exige só JPEG e disparo único.", "Issue 23 aberta: fantasma some ou a mistura não sai."]

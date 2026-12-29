@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import hashlib
 import tomllib
+import zlib
 from pathlib import Path
 
 from .backup import Particao, ler_particoes
@@ -57,3 +58,29 @@ def conferir_dupla(pasta: Path, sistema: Particao, regra: dict, libmpr: bytes | 
             d[t["posicao"]:t["posicao"] + len(t["bytes"]) // 2] == bytes.fromhex(t["bytes"])
             for t in regra["libmpr.so"])),
     }
+
+
+def gerar_impressoes(pasta: Path) -> str:
+    """Cabeçalho C com a soma dos 32 primeiros bytes de cada função interna usada.
+
+    Só somas: nenhum trecho de código da Sony sai do backup.
+    """
+    regra = regra_dupla()
+    sistema = next(p for p in ler_particoes() if p.nome == "nflasha3")
+    with (pasta / "nflasha.read1.bin").open("rb") as f:
+        nucleo = ler_arquivo(f, sistema.inicio, "av-cam.bin")
+    if nucleo is None or hashlib.sha256(nucleo).hexdigest() != regra["av_cam_sha256"]:
+        raise ValueError("av-cam.bin ausente ou diferente do esperado")
+    return texto_impressoes(nucleo, regra["base"], regra["funcoes"])
+
+
+def texto_impressoes(nucleo: bytes, base: int, funcoes: list[int]) -> str:
+    linhas = []
+    for e in funcoes:
+        trecho = nucleo[e - base:e - base + 32]
+        if e < base or len(trecho) != 32 or not any(trecho):
+            raise ValueError(f"função fora do arquivo ou vazia: {e:#x}")
+        linhas.append(f"    {{ {e:#010x}u, {zlib.crc32(trecho):#010x}u }},")
+    return ("/* Gerado por: python -m zvu_check impressoes */\n"
+            "static const Impressao impressoes[] = {\n" + "\n".join(linhas) +
+            f"\n}};\n#define N_IMPRESSOES {len(linhas)}u\n")

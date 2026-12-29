@@ -175,6 +175,24 @@ class MapaDupla(unittest.TestCase):
             self.assertTrue(r["base"] <= f < r["base"] + r["tamanho"], hex(f))
         self.assertEqual([len(t["bytes"]) for t in r["libmpr.so"]], [16, 104])
 
+    def test_enderecos_iguais_no_motor(self):
+        import re
+        from zvu_check.bibliotecas import regra_dupla
+        c = (RAIZ / "nucleo/dupla/plataforma.h").read_text(encoding="utf-8")
+        no_motor = sorted(int(x, 16) for x in re.findall(r"END_\w+ = (0x\w+)", c))
+        self.assertEqual(no_motor, sorted(regra_dupla()["funcoes"]))
+
+    def test_impressoes(self):
+        import zlib
+        from zvu_check.bibliotecas import texto_impressoes
+        dados = bytes(range(256))
+        t = texto_impressoes(dados, 0x1000, [0x1010, 0x10e0])
+        self.assertIn(f"0x00001010u, {zlib.crc32(dados[16:48]):#010x}u", t)
+        self.assertIn("N_IMPRESSOES 2u", t)
+        for ruim in (0x0FFF, 0x10E1):
+            with self.assertRaises(ValueError):
+                texto_impressoes(dados, 0x1000, [ruim])
+
 
 if __name__ == "__main__":
     unittest.main()

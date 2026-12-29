@@ -7,7 +7,7 @@ from itertools import combinations
 from pathlib import Path
 
 from .backup import conferir, ler_particoes
-from .bibliotecas import conferir_bibliotecas, conferir_dupla, ler_libmpr, regra_dupla
+from .bibliotecas import conferir_bibliotecas, conferir_dupla, gerar_impressoes, ler_libmpr, regra_dupla
 from .elf import checar
 from .instalar import Falhou, Recusado, camera_do_backup, ensaiar
 from .nucleo import (ManifestoInvalido, comparar, comparar_projetos, ler_mapa,
@@ -41,6 +41,8 @@ def main(argv: list[str] | None = None) -> int:
     lib.add_argument("pasta", type=Path)
     dup = s.add_parser("dupla", help="confere no backup os pontos que a dupla exposição de 24 MP usa")
     dup.add_argument("pasta", type=Path)
+    imp = s.add_parser("impressoes", help="gera do backup as somas que o motor de 24 MP confere antes de agir")
+    imp.add_argument("pasta", type=Path)
     ens = s.add_parser("ensaiar", help="simula instalar e remover o núcleo com os arquivos de um backup")
     ens.add_argument("pasta", type=Path)
     ens.add_argument("biblioteca", type=Path)
@@ -85,6 +87,9 @@ def main(argv: list[str] | None = None) -> int:
                 print("REPROVADO. A dupla exposição de 24 MP não serve para esta câmera.")
                 return 1
             print("Os pontos internos são os esperados. Isso não prova que a função é estável.")
+            return 0
+        if args.cmd == "impressoes":
+            print(gerar_impressoes(args.pasta), end="")
             return 0
         if args.cmd == "ensaiar":
             try:

@@ -14,7 +14,10 @@ FALHAS=0
 curl -fsSL --retry 5 -o "$T/libc6.deb" \
     https://archive.debian.org/debian/pool/main/e/eglibc/libc6_2.11.3-4_armel.deb
 echo "4c564d8c9a84e3e4a1043d1a6e0077bf9c8f0f96eeb2883248c42bc03aa6e90e  $T/libc6.deb" | sha256sum -c -
-mkdir -p "$R/usr/bin" "$R/tmp"
+mkdir -p "$R/usr/bin" "$R/tmp" "$R/proc"
+# O módulo de menu acha as bibliotecas por /proc/self/maps.
+mount -t proc proc "$R/proc"
+trap 'umount "$R/proc"' EXIT
 dpkg-deb -x "$T/libc6.deb" "$R"
 cp "$(command -v qemu-arm-static)" "$R/qemu"
 cp "$SO" "$R/libzvu.so"

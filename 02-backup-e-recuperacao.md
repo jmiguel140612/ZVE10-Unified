@@ -34,13 +34,14 @@ Data: 29/12/2026. Alvo: ZV-E10 de primeira geração, firmware 2.03, NTSC, sem p
 
 ## 3. Etapa 2: backup
 
-**Risco: baixo, não zero.** A leitura não altera partições de sistema. O modo de serviço envia três arquivos temporários para `/tmp/jiritsu`, na memória interna, e os apaga ao fechar. Se a sessão cair, eles ficam lá; o toolkit tem uma ferramenta para limpar.
+**Risco: baixo, não zero.** A leitura não altera partições de sistema. O modo de serviço envia três arquivos temporários para `/tmp/jiritsu`, na memória interna, e os apaga ao fechar. Se a sessão cair, eles ficam lá; o toolkit tem uma ferramenta para limpar. A pasta vazia `/tmp/jiritsu` pode permanecer. Segundo o toolkit, a própria autenticação da Sony também pode atualizar dois arquivos dela, `/setting/.etools` e `/setting/.hasp`. Portanto não é um método sem nenhuma gravação.
 
 ### Antes
 
 - 5 GB livres no PC e, de preferência, outro disco para a segunda cópia.
 - Bateria cheia. Cerca de 15 minutos por leitura; são duas.
 - Cartão SD fora da câmera.
+- Câmera no modo USB **Armazenamento em massa** (Mass Storage), não em automático nem MTP.
 - PC sem suspender durante o processo.
 - Driver `libusb-win32` instalado pelo Zadig para dois dispositivos: `054C:0D95` e, depois, `054C:0336`. **Confira o nome antes de clicar em Replace Driver**: trocar o driver do dispositivo errado desativa outro aparelho do PC. Enquanto ele estiver ativo, a câmera não aparece como disco. É reversível pelo Gerenciador de Dispositivos.
 
@@ -56,7 +57,7 @@ git clone https://github.com/dino2048/zv-e10-toolkit.git
 git -C zv-e10-toolkit checkout --detach 695365af03ae4208cb4fc5356403b0233fa04cb8
 ```
 
-Leia `linux\scripts\setup-windows.ps1` e siga a seção Windows de `linux\README.md`. Não testei a instalação com Python 3.15, o deste PC; se alguma dependência falhar, use uma versão mais antiga.
+Leia `linux\scripts\setup-windows.ps1` e siga a seção Windows de `linux\README.md`. Em 29/12/2026 a instalação funcionou neste PC com Python 3.15.2 e o autoteste passou (26 verificações). Ainda sem câmera.
 
 ### Fazer
 

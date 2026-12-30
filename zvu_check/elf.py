@@ -130,13 +130,15 @@ def _checar(dados: bytes, tamanho_maximo: int, ram: bool) -> list[str]:
     faltam = {DT_HASH, DT_STRTAB, DT_SYMTAB, DT_STRSZ, DT_SYMENT} - entradas.keys()
     if ram and DT_INIT in entradas:
         e.append("a versão só na RAM não pode ter DT_INIT")
+    if ram and b"/setting" in dados:
+        e.append("a versão só na RAM não pode citar /setting, que é permanente")
     if not ram and DT_INIT not in entradas:
         faltam.add(DT_INIT)
     if faltam:
         return e + [f"entradas dinâmicas ausentes: {sorted(faltam)}"]
     init = entrada if ram else entradas[DT_INIT]
     if init & 3:
-        e.append("a entrada não aponta para código ARM alinhado")
+        e.append("entrada não aponta para código ARM alinhado")
     if not init or not _dentro(cargas, init & ~3, 4, X):
         e.append("entrada fora de memória executável")
 

@@ -8,7 +8,7 @@ TEXTO, DADOS = 0x100, 0x1200  # DADOS fica no arquivo em 0x200
 
 def montar(*, eflags=0x05000200, extra_seg=(), extra_din=(), tirar=(), init=TEXTO,
            simbolos=((1, 1),), flags_texto=5, flags_pilha=6, dados_va=DADOS, alinha=0x1000,
-           tipo=3) -> bytes:
+           tipo=3, entrada=0) -> bytes:
     """ELF mínimo válido, com pontos para introduzir um defeito por vez."""
     textos = b"\0zvu_inicio\0dlsym\0"
     tab = bytes(16) + b"".join(struct.pack("<IIIBBH", n, TEXTO, 4, 0x12, 0, s) for n, s in simbolos)
@@ -22,7 +22,7 @@ def montar(*, eflags=0x05000200, extra_seg=(), extra_din=(), tirar=(), init=TEXT
             (0x6474E551, 0, 0, 0, 0, 0, flags_pilha, 16), *extra_seg]
     b = bytearray(0x200 + len(dyn))
     b[:16] = b"\x7fELF\x01\x01\x01" + bytes(9)
-    struct.pack_into("<HHIIIIIHHHHHH", b, 16, tipo, 40, 1, 0, 52, 0, eflags, 52, 32, len(segs), 0, 0, 0)
+    struct.pack_into("<HHIIIIIHHHHHH", b, 16, tipo, 40, 1, entrada, 52, 0, eflags, 52, 32, len(segs), 0, 0, 0)
     for i, s in enumerate(segs):
         struct.pack_into("<8I", b, 52 + 32 * i, *s)
     b[sim_off:sim_off + len(tab)] = tab
@@ -35,6 +35,12 @@ def montar(*, eflags=0x05000200, extra_seg=(), extra_din=(), tirar=(), init=TEXT
 class Elf(unittest.TestCase):
     def test_minimo_aceito(self):
         self.assertEqual(checar(montar()), [])
+
+    def test_so_na_ram(self):
+        self.assertEqual(checar(montar(tirar=(12,), entrada=TEXTO), ram=True), [])
+        for ruim in (montar(entrada=TEXTO), montar(tirar=(12,)), montar(tirar=(12,), entrada=DADOS),
+                     montar(tirar=(12,), entrada=TEXTO) + b"/setting/zvu"):
+            self.assertTrue(checar(ruim, ram=True))
 
     def test_defeitos(self):
         casos = {
@@ -54,7 +60,7 @@ class Elf(unittest.TestCase):
             "EABI5": montar(eflags=0x04000200),
             "gravável e executável": montar(flags_texto=7),
             "PT_GNU_STACK": montar(flags_pilha=7),
-            "DT_INIT fora": montar(init=DADOS),
+            "entrada fora": montar(init=DADOS),
             "ARM alinhado": montar(init=TEXTO + 1),
             "ausentes": montar(tirar=(12,)),
             "divide página": montar(dados_va=0x200),

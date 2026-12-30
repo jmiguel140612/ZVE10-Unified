@@ -59,6 +59,7 @@ class Backup(unittest.TestCase):
         l = self.laudo()
         self.assertTrue(l.aprovado)
         self.assertIn("nflasha2", l.avisos[0])
+        self.assertIn("em 1 blocos de 4 KiB: 0x0", l.avisos[0])
         self.assertFalse(l.relatorio["partitions"][0]["identical"])
 
     def test_diferencas_graves(self):
@@ -136,7 +137,7 @@ class Backup(unittest.TestCase):
     def test_mapa_real(self):
         ps = ler_particoes()
         self.assertEqual(len(ps), 16)
-        self.assertEqual({p.nome for p in ps if p.muda}, {"nflasha2", "nflasha10", "nflasha11"})
+        self.assertEqual({p.nome for p in ps if p.muda}, {"nflasha2", "nflasha4", "nflasha6", "nflasha10", "nflasha11"})
         self.assertEqual(ps[-1].inicio + ps[-1].tamanho, 0x54800000 + 0)
 
 

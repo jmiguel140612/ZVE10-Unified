@@ -1,13 +1,15 @@
 # Partições da memória interna da ZV-E10: nome, início, tamanho (bytes), uso.
 # Início e tamanho: dino2048/zv-e10-toolkit@695365a (MIT), linux/examples/partitions.sample.tsv.
 # Usos conforme os projetos analisados; "?" = não confirmado.
+# nflasha4 e nflasha6: cokeenet/zve10-re (GEN1_SYSTEM_STRUCTURE.md, 01_mounts.txt e 11_im157_fd.txt,
+# onde o im.elf mantém a nflasha4 aberta para leitura e escrita).
 # "muda" = pode variar entre duas leituras com a câmera ligada.
 nflasha1	65536	8323072	?
 nflasha2	8388608	20971520	/setting muda
 nflasha3	29360128	50331648	/system, kernel e av-cam
-nflasha4	79691776	12582912	?
+nflasha4	79691776	12582912	ajustes que a câmera guarda (MPR) muda
 nflasha5	92274688	62914560	imagem de partida rápida (WBI)
-nflasha6	155189248	16777216	?
+nflasha6	155189248	16777216	/tmp/jiritsu, do modo de serviço muda
 nflasha7	171966464	8388608	raiz do sistema
 nflasha10	180355072	12582912	/tmp e /etc muda
 nflasha11	192937984	524288000	/log muda

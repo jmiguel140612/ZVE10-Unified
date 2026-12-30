@@ -79,6 +79,15 @@ def _comparar(a, b, inicio: int, tamanho: int) -> tuple[str, str, int, bool]:
     return ha.hexdigest(), hb.hexdigest(), difs, vazio
 
 
+def _onde(a, b, p: Particao) -> str:
+    """Em que blocos de 4 KiB da partição estão as diferenças."""
+    a.seek(p.inicio)
+    b.seek(p.inicio)
+    blocos = [i for i in range(0, p.tamanho, 4096) if a.read(4096) != b.read(4096)]
+    lista = " ".join(f"{i:#x}" for i in blocos[:12])
+    return f"em {len(blocos)} blocos de 4 KiB: {lista}{' ...' if len(blocos) > 12 else ''}"
+
+
 def _somas(pasta: Path, laudo: Laudo, leituras: tuple[int, ...] = (1, 2)) -> None:
     esperados = {f"{a}.read{n}.bin" for a in AREAS for n in leituras}
     arq = pasta / "SHA256SUMS"
@@ -167,7 +176,7 @@ def conferir(pasta: Path, particoes: list[Particao] | None = None, outra: Path |
             if difs:
                 (laudo.avisos if p.muda else laudo.problemas).append(
                     f"{p.nome} ({p.uso}): {difs} bytes diferentes entre as leituras"
-                    + ("; normal com a câmera ligada" if p.muda else ""))
+                    + ("; normal com a câmera ligada" if p.muda else "") + "; " + _onde(x, y, p))
             if vazio and p.nome in ESSENCIAIS:
                 laudo.problemas.append(f"{p.nome} ({p.uso}): vazia")
         if total > pos and _comparar(x, y, pos, total - pos)[2]:

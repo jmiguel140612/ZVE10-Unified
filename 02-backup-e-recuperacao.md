@@ -120,6 +120,8 @@ Aconteceu na primeira tentativa, em 29/12/2026: a leitura 1 da `nflasha` termino
 python3 -m zvu_check backup "PASTA_NOVA" --outra "PASTA_QUE_CAIU" --relatorio
 ```
 
+Na primeira conferência, `nflasha4` e `nflasha6` reprovaram. O mapa não dizia o que eram. Pela pesquisa do [zve10-re](https://github.com/cokeenet/zve10-re), a primeira guarda ajustes e fica aberta para escrita pelo programa da câmera; a segunda é a própria `/tmp/jiritsu`, onde o toolkit põe os arquivos temporários. A câmera foi religada entre as duas leituras, então ambas podiam mudar. O conferidor passou a tratá-las como áreas que mudam e a mostrar em que blocos estão as diferenças.
+
 Nesse caso `nflashaB0` e `nflashaB1` ficam com uma leitura só. O toolkit confere cada bloco com a câmera durante a cópia.
 
 Depois copie a pasta para outro disco e rode o conferidor também na cópia.

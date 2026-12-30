@@ -58,6 +58,10 @@ O macOS pede a senha de administrador para acessar o USB. Em outra janela, na me
 .venv/bin/python -B host/zve10_terminal_client.py --request-json '{"action":"close"}'
 ```
 
+O endereço da sessão aparece como `SESSION_DIR`. O backup fica dentro dela, numa pasta `raw-backup-DATA`. Essa pasta é o `CAMINHO_DO_BACKUP` dos comandos abaixo.
+
+Os quatro primeiros comandos, até `setup.sh`, não usam a câmera e podem ser feitos antes. Eles baixam programas da internet.
+
 As regras de "Fazer" e "Conferir", abaixo, valem igual. Deixe o Mac na tomada e sem suspender: `caffeinate -d` em outra janela. No Mac, pule o Zadig.
 
 ### Antes

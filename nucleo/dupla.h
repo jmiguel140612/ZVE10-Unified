@@ -36,7 +36,10 @@ uint32_t zvu_mpr(void);
 /* 1 gravando vídeo, 0 não, -1 sem como saber. */
 int zvu_gravando(void);
 
-enum { ZVU_VIDEO_OK, ZVU_VIDEO_GRAVANDO, ZVU_VIDEO_DIFERENTE, ZVU_VIDEO_DESFEITO, ZVU_VIDEO_REINICIAR };
+enum { ZVU_VIDEO_OK, ZVU_VIDEO_GRAVANDO, ZVU_VIDEO_DIFERENTE, ZVU_VIDEO_DESFEITO, ZVU_VIDEO_REINICIAR,
+       ZVU_VIDEO_BLOQUEADO };
+/* Só com "video=1" em /setting/zvu/modulos. */
+extern uint32_t zvu_video_liberado;
 /* 0 não, 1 HD, 2 4K. */
 int zvu_video_ligado(void);
 int zvu_video_alternar(void);

@@ -44,7 +44,7 @@ Um pacote modular de funções novas para a **Sony ZV-E10 de primeira geração,
 
 | Função | Situação | Origem |
 | --- | --- | --- |
-| 1080p em 4:2:2, 8 bits, 100 Mb/s, de todo o quadro ou da leitura em 4.9K | **Integrada**. Liga na aba do menu. Risco maior: troca código do processador de imagem, só na memória. Use com 24p ou 30p. **A câmera não reproduz esses vídeos**, só o computador | Plugin |
+| 1080p em 4:2:2, 8 bits, 100 Mb/s, de todo o quadro ou da leitura em 4.9K | **Integrada, bloqueada de fábrica**. Só aparece liberada com `video=1` na lista de módulos. Risco maior: troca código do processador de imagem, só na memória. Use com 24p ou 30p. **A câmera não reproduz esses vídeos**, só o computador | Plugin |
 | 4K em 4:2:2, 8 bits | Teoricamente possível: o autor relata um vídeo assim na A7 III e tem código para a A6400, mudando só tabelas do codificador. Não achei teste na ZV-E10. O código já está aqui, travado até `zvu_check video` aprovar o backup | [bionz-x-research](https://github.com/ivica00/bionz-x-research) (`cine422`, E0824) |
 | 4K a 60 quadros | Fora por enquanto: no modo 4K o sensor lê cada linha em cerca de 11,7 µs (840 ciclos a 72 MHz). As 2160 linhas levam 25 ms, o que dá no máximo uns 40 quadros por segundo. Exigiria um modo novo do sensor | cálculo nosso, com medidas de [zv-e10-re](https://github.com/qn06142/zv-e10-re) (`B5_UHD.md`) |
 | Vídeo de 10 bits | Fora: são 8 bits reais num arquivo de 10 | Plugin |
@@ -69,7 +69,22 @@ Um pacote modular de funções novas para a **Sony ZV-E10 de primeira geração,
 | Som do obturador personalizado | Na fila | Plugin |
 | Temperatura do corpo na tela, com erro estimado de 2 a 3 graus | **Integrada**. Liga na aba do menu | Plugin |
 | Wi-Fi de 5 GHz | Em espera: o canal precisa respeitar as regras do Brasil | ZV-E10-Mods, Plugin |
-| Interface das câmeras novas | Fora: altera o sistema, risco alto | Astra |
+| Girar ISO, obturador e abertura com a câmera na vertical | Na fila. A leitura da posição existe no Plugin. As funções que dão os valores foram achadas pelo nome, em pesquisa de outro modelo; o formato precisa ser lido no `viewUnified2.so` do backup | Plugin, [bionz-x-research](https://github.com/ivica00/bionz-x-research) |
+| Interface das câmeras novas (ZV-1M2, ZV-E10 II) | Fora: grava uma imagem inteira do sistema. O próprio autor proíbe o uso por quem não é desenvolvedor, por risco de inutilizar a câmera | Astra |
+
+### Menor risco primeiro
+
+A regra do projeto é o menor risco possível de inutilizar a câmera. Nenhum risco aqui é zero.
+
+| Nível | O que entra | Pior caso esperado |
+| --- | --- | --- |
+| 1 | Núcleo vazio, só contando partidas | Falha no carregamento: apagar por USB ou, se a câmera não ligar, Pico |
+| 2 | Menus de exposição, trava, molduras e temperatura | Travamento; o módulo pode ser desligado |
+| 3 | Dupla exposição de 24 MP, que usa um módulo do kernel | Reinício da câmera e perda da foto |
+| 4 | Vídeo 4:2:2 | Travamento, vídeo estragado; por isso tem trava própria |
+| Nunca | Trocar o sistema, a partida rápida ou as áreas `boot` | Câmera que não liga |
+
+Só se passa ao nível seguinte depois de o anterior funcionar na câmera. Uma função que falha volta a ficar bloqueada.
 
 ### Ordem de trabalho
 

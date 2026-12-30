@@ -215,7 +215,7 @@ static const char *valor(int linha)
     static const char erros[][20] = {
         [ZVU_VIDEO_OK] = "Não", [ZVU_VIDEO_GRAVANDO] = "Pare a gravação",
         [ZVU_VIDEO_DIFERENTE] = "Indisponível", [ZVU_VIDEO_DESFEITO] = "Falhou, desfeito",
-        [ZVU_VIDEO_REINICIAR] = "Reinicie a câmera" };
+        [ZVU_VIDEO_REINICIAR] = "Reinicie a câmera", [ZVU_VIDEO_BLOQUEADO] = "Bloqueado" };
     if (linha == L_422)
         return video != ZVU_VIDEO_OK || !zvu_video_ligado() ? erros[video] : zvu_video_ligado() == 2 ? "4K" : "HD";
     if (linha == L_TEMP)

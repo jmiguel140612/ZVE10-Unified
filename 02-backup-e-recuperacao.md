@@ -105,6 +105,22 @@ O conferidor recalcula as somas, compara as duas leituras por partição e repro
 
 Depois copie a pasta para outro disco e rode o conferidor também na cópia.
 
+Com o backup aprovado, estas conferências só leem a pasta e dizem o que serve nesta câmera:
+
+```powershell
+python -m zvu_check bibliotecas "CAMINHO_DO_BACKUP"
+```
+
+```powershell
+python -m zvu_check dupla "CAMINHO_DO_BACKUP"
+```
+
+```powershell
+python -m zvu_check video "CAMINHO_DO_BACKUP"
+```
+
+Pedem Python 3.11 ou mais novo. No Mac, use `python3`, com a pasta deste projeto copiada do PC.
+
 **Nunca publique o backup.** Ele contém número de série, dados de Wi-Fi e código da Sony. Uma pasta `backup...` dentro deste repositório é ignorada pelo Git, mas o lugar certo é fora dele.
 
 ## 4. Etapa 3: provar a recuperação

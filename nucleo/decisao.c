@@ -41,6 +41,7 @@ unsigned zvu_ler_modulos(const char *texto, long n)
         { "trava_awb=", 10, ZVU_MOD_TRAVA_AWB },
         { "mfnr=", 5, ZVU_MOD_MFNR },
         { "dupla=", 6, ZVU_MOD_DUPLA },
+        { "video=", 6, ZVU_MOD_VIDEO },
     };
     unsigned ligados = 0, vistos = 0;
     if (n >= ZVU_TAM_MODULOS)

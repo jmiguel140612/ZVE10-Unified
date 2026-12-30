@@ -33,6 +33,8 @@ int zvu_ler_estado(const char *texto, long n);
 #define ZVU_MOD_TRAVA_AWB 2u
 #define ZVU_MOD_MFNR 4u
 #define ZVU_MOD_DUPLA 8u
+/* Libera a linha de vídeo 4:2:2 na aba, que troca código do processador de imagem. */
+#define ZVU_MOD_VIDEO 16u
 #define ZVU_TAM_MODULOS 64
 unsigned zvu_ler_modulos(const char *texto, long n);
 

@@ -168,11 +168,15 @@ __attribute__((used, visibility("hidden"))) const u32 *zvu_video_param(const u32
     return copia;
 }
 
+u32 zvu_video_liberado;
+
 int zvu_video_ligado(void) { return (int)ligado; }
 
 int zvu_video_alternar(void)
 {
     static const u32 original[2] = { 0x4604b5f8, 0x489aaf00 };
+    if (!zvu_video_liberado)
+        return ZVU_VIDEO_BLOQUEADO;
     if (estragado)
         return ZVU_VIDEO_REINICIAR;
     if (zvu_gravando() != 0)

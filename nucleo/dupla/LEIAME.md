@@ -54,7 +54,7 @@ O segundo e o terceiro problemas vêm da leitura do código. Não sei se já oco
 
 O teste não prova que os endereços, os registradores e os formatos da câmera estão certos. Isso só o backup e a câmera mostram.
 
-`ci/im_dupla.c` imita a câmera em volta: aba, lixeira, disparo, menu aberto, vídeo, RAW, arquivo cortado e bytes diferentes.
+`ci/im_dupla.c` imita a câmera em volta: aba, molduras, temperatura, lixeira, disparo, menu aberto, vídeo, RAW, arquivo cortado e bytes diferentes.
 
 ## Limites
 

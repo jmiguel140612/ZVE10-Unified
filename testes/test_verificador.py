@@ -186,7 +186,10 @@ class MapaDupla(unittest.TestCase):
         from zvu_check.bibliotecas import regra_botao
         c = (RAIZ / "nucleo/mod_dupla.c").read_text(encoding="utf-8")
         r = regra_botao()
-        self.assertEqual(list(r), re.findall(r'"/usr/lib/([^"]+)"', c))
+        # A última não tem endereço fixo: as funções são achadas pelo nome.
+        self.assertEqual([*r, "libosal_uipc.so"], re.findall(r'"/usr/lib/([^"]+)"', c))
+        for f in Path("nucleo").glob("*.c"):
+            self.assertNotRegex(f.read_text(encoding="utf-8"), r"zvu_fn\(ZVU_L_OSAL|base\[L_OSAL")
         for nome, prefixo in (("libObj.so", "OBJ"), ("viewUnified2.so", "VIEW"), ("libmpr.so", "MPR")):
             no_codigo = [int(x, 16) for x in re.findall(prefixo + r"_\w+ = (0x\w+)", c)]
             if prefixo == "VIEW":

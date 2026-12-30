@@ -118,7 +118,7 @@ python -m unittest discover -s testes -t .
 
 O núcleo em `nucleo/` carrega, confere processo e firmware 2.03, conta partidas e para de agir após 3 seguidas sem confirmação. Uma partida é confirmada depois de 20 segundos ligada. Criar `/setting/zvu/DESLIGADO` o desativa. Módulos só ligam se pedidos em `/setting/zvu/modulos`.
 
-Ele só reescreve um arquivo de 3 bytes que já precisa existir. Nunca cria, aumenta ou apaga arquivos na câmera.
+Ele só reescreve dois arquivos pequenos que o instalador deixa prontos: o de estado, com 3 bytes, e o das escolhas da aba, com 6. Nunca cria, aumenta ou apaga arquivos na câmera.
 
 A compilação ocorre só no GitHub Actions, com compilador e pacotes de versão fixa. Cada envio passa por:
 

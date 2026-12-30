@@ -10,7 +10,6 @@ Um pacote modular de funções novas para a **Sony ZV-E10 de primeira geração,
 | --- | --- |
 | **Integrada** | O código já está aqui e passa nos testes no computador. Falta a câmera |
 | **Na fila** | Funciona no projeto de origem, segundo o autor. Ainda não está aqui |
-| **Teoricamente possível** | Funciona em câmera parecida, segundo o autor. Sem prova na ZV-E10 |
 | **Em espera** | Tem falha aberta ou risco que precisa ser resolvido antes |
 | **Fora** | Não entra, pelo motivo indicado |
 

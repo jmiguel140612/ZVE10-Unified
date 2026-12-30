@@ -46,21 +46,24 @@ def _dentro(segs: list[Seg], va: int, tam: int, flag: int = 0) -> bool:
     return any(s.va <= va and va + tam <= s.va + s.arq and s.flags & flag == flag for s in segs)
 
 
-def checar(dados: bytes, tamanho_maximo: int = TAMANHO_MAXIMO) -> list[str]:
-    """Devolve a lista de problemas; vazia quer dizer estrutura aceita."""
+def checar(dados: bytes, tamanho_maximo: int = TAMANHO_MAXIMO, ram: bool = False) -> list[str]:
+    """Devolve a lista de problemas; vazia quer dizer estrutura aceita.
+
+    ram: versão posta na câmera ligada por ram/entrar.c, que entra pelo e_entry e não por DT_INIT.
+    """
     try:
-        return _checar(dados, tamanho_maximo)
+        return _checar(dados, tamanho_maximo, ram)
     except (struct.error, IndexError, ValueError) as e:
         return [f"ELF malformado: {e}"]
 
 
-def _checar(dados: bytes, tamanho_maximo: int) -> list[str]:
+def _checar(dados: bytes, tamanho_maximo: int, ram: bool) -> list[str]:
     e: list[str] = []
     if len(dados) < 52 or dados[:7] != b"\x7fELF\x01\x01\x01":
         return ["não é ELF de 32 bits little-endian"]
     if len(dados) > tamanho_maximo:
         e.append(f"{len(dados)} bytes, acima do limite de {tamanho_maximo}")
-    (tipo, maq, _, _, phoff, _, flags, _, phsz, phn) = struct.unpack_from("<HHIIIIIHHH", dados, 16)
+    (tipo, maq, _, entrada, phoff, _, flags, _, phsz, phn) = struct.unpack_from("<HHIIIIIHHH", dados, 16)
     if (tipo, maq) != (3, 40):
         return e + ["não é biblioteca compartilhada ARM"]
     if flags & 0xFF000000 != 0x05000000:
@@ -124,14 +127,20 @@ def _checar(dados: bytes, tamanho_maximo: int) -> list[str]:
     if entradas.get(DT_FLAGS, 0) & ~DF_SYMBOLIC:
         e.append(f"DT_FLAGS não permitido: 0x{entradas[DT_FLAGS]:X} (0x8 = BIND_NOW)")
 
-    faltam = {DT_HASH, DT_STRTAB, DT_SYMTAB, DT_STRSZ, DT_SYMENT, DT_INIT} - entradas.keys()
+    faltam = {DT_HASH, DT_STRTAB, DT_SYMTAB, DT_STRSZ, DT_SYMENT} - entradas.keys()
+    if ram and DT_INIT in entradas:
+        e.append("a versão só na RAM não pode ter DT_INIT")
+    if ram and b"/setting" in dados:
+        e.append("a versão só na RAM não pode citar /setting, que é permanente")
+    if not ram and DT_INIT not in entradas:
+        faltam.add(DT_INIT)
     if faltam:
         return e + [f"entradas dinâmicas ausentes: {sorted(faltam)}"]
-    init = entradas[DT_INIT]
+    init = entrada if ram else entradas[DT_INIT]
     if init & 3:
-        e.append("DT_INIT não aponta para código ARM alinhado")
+        e.append("entrada não aponta para código ARM alinhado")
     if not init or not _dentro(cargas, init & ~3, 4, X):
-        e.append("DT_INIT fora de memória executável")
+        e.append("entrada fora de memória executável")
 
     def ler(va: int, tam: int, nome: str) -> bytes:
         for c in cargas:

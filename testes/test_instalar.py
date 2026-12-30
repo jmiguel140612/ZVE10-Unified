@@ -187,7 +187,10 @@ class Constantes(unittest.TestCase):
 
     def test_ajustes_iniciais_no_formato_do_nucleo(self):
         c = (Path(__file__).parents[1] / "nucleo/mod_ajustes.c").read_text(encoding="utf-8")
-        self.assertIn(f'"{i.AJUSTES}"', c)
+        h = (Path(__file__).parents[1] / "nucleo/nucleo.h").read_text(encoding="utf-8")
+        pasta = re.search(r'#else\n#define ZVU_PASTA "(.+)"', h)[1]
+        nome = re.search(r'ARQ_AJUSTES ZVU_PASTA "(.+)"', c)[1]
+        self.assertEqual(i.AJUSTES, pasta + nome)
         maximo = re.search(r'maximo\[N \+ 1\] = "(\d+)"', c)[1].encode()
         self.assertEqual(len(i.AJUSTES_INICIAIS), len(maximo) + 1)
         self.assertTrue(all(48 <= a <= b for a, b in zip(i.AJUSTES_INICIAIS, maximo)))

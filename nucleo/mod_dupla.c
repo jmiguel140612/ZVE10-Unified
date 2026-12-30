@@ -58,8 +58,8 @@ struct teste { ImpressaoLib imp[32]; u32 n; long (*controle)(u32, u32); long (*c
 #include "impressoes_lib.h"
 #endif
 
-#define ARQ_KO "/setting/zvu/zvu_dupla.ko"
-#define ARQ_MISTURA "/setting/zvu/mistura.bin"
+#define ARQ_KO ZVU_PASTA "zvu_dupla.ko"
+#define ARQ_MISTURA ZVU_PASTA "mistura.bin"
 #define TAM_KO_MAX 0x20000u
 #define TAM_MISTURA 17284u
 
@@ -479,23 +479,29 @@ __attribute__((used, visibility("hidden"))) void zvu_dupla_evento(u32 *evento)
         engolindo = 0;
 }
 
+int zvu_dupla_tentar(void)
+{
+    static const u32 original[2] = { 0x41f0e92du, 0x4604b084u };
+    procurar_bibliotecas();
+    if (!base[L_OBJ] || !base[L_VIEW])
+        return -1;
+    if (!confere(L_OBJ) || !confere(L_VIEW))
+        return 0;
+    zvu_ajustes_ler();
+    if (!zvu_tela_instalar(base[L_OBJ]) || !zvu_menu_instalar(base[L_VIEW]))
+        return 0;
+    zvu_volta_evento = base[L_OBJ] + OBJ_EVENTO + 9;
+    return zvu_desviar(base[L_OBJ] + OBJ_EVENTO, original, zvu_desvio_evento);
+}
+
+#ifndef ZVU_RAM
 /* Espera as duas bibliotecas de tela aparecerem e liga a aba e o botão. */
 static void instalar_botao(void)
 {
-    static const u32 original[2] = { 0x41f0e92du, 0x4604b084u };
     long pausa[2] = { 0, 100000000 };
     for (int i = 0; i < 600; i++) {
-        procurar_bibliotecas();
-        if (base[L_OBJ] && base[L_VIEW]) {
-            if (!confere(L_OBJ) || !confere(L_VIEW))
-                return;
-            zvu_ajustes_ler();
-            if (!zvu_tela_instalar(base[L_OBJ]) || !zvu_menu_instalar(base[L_VIEW]))
-                return;
-            zvu_volta_evento = base[L_OBJ] + OBJ_EVENTO + 9;
-            zvu_desviar(base[L_OBJ] + OBJ_EVENTO, original, zvu_desvio_evento);
+        if (zvu_dupla_tentar() >= 0)
             return;
-        }
         zvu_sys(S_NANOSLEEP, P(pausa), 0, 0, 0);
     }
 }
@@ -505,3 +511,4 @@ void zvu_dupla_iniciar(void)
     static unsigned char pilha[8192] __attribute__((aligned(16)));
     zvu_criar_thread(pilha + sizeof(pilha), instalar_botao);
 }
+#endif

@@ -172,4 +172,14 @@ dupla "motor cortado: não carrega" /teste.so 'dupla=1\n' normal "$RECUSA/Arquiv
 cp "$KO" "$R/setting/zvu/zvu_dupla.ko"; rm "$R/setting/zvu/mistura.bin"
 dupla "sem o programa da mistura: não arma" /teste.so 'dupla=1\n' normal "$RECUSA/Arquivo ausente $RESTO/Arquivo ausente $TRAVA aviso=0/0/0 $TEMP mostradas=260 outra_aba=Sony cargas=1 popups=1"
 
+# A versão só na RAM usa a mesma câmera imitada, num Linux ARM completo (ci/ram.sh).
+if [ -n "${GUARDAR_RAIZ:-}" ]; then
+    cp "$KO" "$R/setting/zvu/zvu_dupla.ko"; head -c 17284 /dev/zero | tr '\0' Z > "$R/setting/zvu/mistura.bin"
+    umount "$R/proc"; trap - EXIT
+    mkdir -p "$GUARDAR_RAIZ"; cp -a "$R/." "$GUARDAR_RAIZ/"; mount -t proc proc "$R/proc"; trap 'umount "$R/proc"' EXIT
+    printf '%s\n' "$ABA lixeira=00/1 foto=256 cancela=00/0 $NOMES liga=0/1/Ligada modo=2/Clarear repetir=1/Sim desliga=0/Desligada $TRAVA aviso=279/315/0 $TEMP mostradas=260 outra_aba=Sony cargas=1 popups=1" > "$GUARDAR_RAIZ/esperado_completa"
+    printf '%s\n' "$SEM" > "$GUARDAR_RAIZ/esperado_sem"
+    printf '%s\n' "$V gravando=$P/$B/33 hd=$B/33/5 $SEM_HD 4k=Sim/0/9 hd=$B/27 $IGUAL de_novo=Não/9/33" > "$GUARDAR_RAIZ/esperado_4k"
+fi
+
 [ "$FALHAS" -eq 0 ] && echo "carga: tudo certo" || { echo "carga: $FALHAS falha(s)"; exit 1; }

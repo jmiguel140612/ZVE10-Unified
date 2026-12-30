@@ -23,7 +23,7 @@ enum { S_READ = 3, S_WRITE, S_OPEN, S_CLOSE, S_PTRACE = 26, S_KILL = 37, S_WAIT4
        S_NANOSLEEP = 162, S_SIGPROCMASK = 175, S_PREAD = 180, S_MMAP2 = 192, S_GETDENTS64 = 217, S_TKILL = 238,
        S_CACHEFLUSH = 0xf0002 };
 enum { ESCREVER = 5, CONTINUAR = 7, LER_REGS = 12, POR_REGS, PRENDER = 16, SOLTAR, ATE_CHAMADA = 24 };
-enum { SIGTRAP = 5, SIGCONT = 18, SIGSTOP = 19, WNOHANG = 1, WALL = 0x40000000, ESRCH = 3 };
+enum { SIGILL = 4, SIGTRAP, SIGBUS = 7, SIGFPE, SIGSEGV = 11, SIGCONT = 18, SIGSTOP = 19, WNOHANG = 1, WALL = 0x40000000, ESRCH = 3 };
 enum { SP = 13, LR, PC, CPSR, ORIG_R0, N_REGS };
 enum { MAX_THREADS = 1024, MAX_LIB = 0x10000, PILHA = 0x8000, MAX_FAIXAS = 32 };
 #define PARADA 0xe7f001f0u /* a instrução que o núcleo executa ao terminar */
@@ -299,6 +299,21 @@ static int lugar_seguro(void)
 static int escolhida;
 static u32 guardados[N_REGS], chamada;
 
+/* Mostra onde parou: "passo NOME: valor". */
+static void anotar(const char *nome, u32 v)
+{
+    char t[12];
+    for (int i = 0; i < 8; i++) {
+        u32 d = v >> (28 - 4 * i) & 15;
+        t[i] = (char)(d < 10 ? '0' + d : 'a' + d - 10);
+    }
+    t[8] = 0;
+    dizer("passo ");
+    dizer(nome);
+    dizer(": ");
+    linha(t);
+}
+
 static void preparar(u32 r[N_REGS], u32 pc)
 {
     for (int i = 0; i < N_REGS; i++)
@@ -317,7 +332,8 @@ static int ate_parada(long modo, int ms)
         int s = esperar(tids[escolhida], ms);
         if (s == SIGTRAP)
             return 1;
-        if (s <= 0)
+        /* Erro do nosso código: não continua nem repassa à câmera. */
+        if (s <= 0 || s == SIGILL || s == SIGBUS || s == SIGFPE || s == SIGSEGV)
             return 0;
         sinal[escolhida] = s;
     }
@@ -370,41 +386,61 @@ static int copiar_para(u32 base)
         if (s[0] != 1)
             continue;
         for (u32 k = 0; k < s[4]; k += 4)
-            if (traco(ESCREVER, tids[escolhida], (long)(base + s[2] + k), (void *)(uintptr_t)lib[(s[1] + k) / 4]) < 0)
+            if (traco(ESCREVER, tids[escolhida], (long)(base + s[2] + k), (void *)(uintptr_t)lib[(s[1] + k) / 4]) < 0) {
+                anotar("copia", s[2] + k);
                 return 0;
+            }
         u32 n = (s[4] + 3) & ~3u;
-        if (!copiar_daqui(base + s[2], volta, n))
+        if (!copiar_daqui(base + s[2], volta, n)) {
+            anotar("leitura", s[2]);
             return 0;
+        }
         for (u32 k = 0; k < n / 4; k++)
-            if (volta[k] != lib[s[1] / 4 + k])
+            if (volta[k] != lib[s[1] / 4 + k]) {
+                anotar("comparacao", s[2] + 4 * k);
                 return 0;
-        if (pedir(S_MPROTECT, base + s[2], (s[5] + 0xfff) & ~0xfffu, s[6] & 1 ? 5 : s[6] & 2 ? 3 : 1, 0, 0, 0) != 0)
+            }
+        if (pedir(S_MPROTECT, base + s[2], (s[5] + 0xfff) & ~0xfffu, s[6] & 1 ? 5 : s[6] & 2 ? 3 : 1, 0, 0, 0) != 0) {
+            anotar("permissao", s[2]);
             return 0;
+        }
     }
-    return pedir(S_CACHEFLUSH, base, base + tam_total, 0, 0, 0, 0) == 0;
+    u32 e = pedir(S_CACHEFLUSH, base, base + tam_total, 0, 0, 0, 0);
+    if (e)
+        anotar("cache", e);
+    return !e;
 }
 
 /* Com tudo parado: reserva memória, copia e executa a instalação. Devolve a resposta do núcleo. */
 static u32 instalar(void)
 {
     u32 r[N_REGS], resposta = 0;
-    if (!escolher() || !achar_chamada())
+    if (!escolher() || !achar_chamada()) {
+        anotar("chamada", chamada);
         return 0;
+    }
     /* Página proibida entre o núcleo e a pilha: um estouro para ali. */
     u32 base = pedir(S_MMAP2, 0, tam_total + 0x1000 + PILHA, 3, 0x22 /* privada, sem arquivo */, ~0u, 0);
-    if (!ERRO(base) && pedir(S_MPROTECT, base + tam_total, 0x1000, 0, 0, 0, 0) == 0 && copiar_para(base)) {
+    if (ERRO(base)) {
+        anotar("memoria", base);
+    } else if (pedir(S_MPROTECT, base + tam_total, 0x1000, 0, 0, 0, 0) != 0) {
+        anotar("protecao", base);
+    } else if (copiar_para(base)) {
         preparar(r, base + entrada);
         r[SP] = base + tam_total + 0x1000 + PILHA;
         r[LR] = 0;
         u32 fim = 0;
-        if (traco(POR_REGS, tids[escolhida], 0, r) >= 0) {
-            if (!ate_parada(CONTINUAR, 5000)) {
-                /* Não terminou: para onde estiver, para poder devolver os registradores. */
+        int parou = traco(POR_REGS, tids[escolhida], 0, r) >= 0 && ate_parada(CONTINUAR, 5000);
+        if (parou && traco(LER_REGS, tids[escolhida], 0, r) >= 0 && copiar_daqui(r[PC], &fim, 4) && fim == PARADA) {
+            resposta = r[0];
+        } else {
+            /* Se ainda corre, para onde estiver, para poder devolver os registradores. */
+            if (traco(LER_REGS, tids[escolhida], 0, r) < 0) {
                 zvu_sys(S_TKILL, tids[escolhida], SIGSTOP, 0, 0);
                 esperar(tids[escolhida], 2000);
-            } else if (traco(LER_REGS, tids[escolhida], 0, r) >= 0 && copiar_daqui(r[PC], &fim, 4) && fim == PARADA) {
-                resposta = r[0];
+                traco(LER_REGS, tids[escolhida], 0, r);
             }
+            anotar("nucleo, posicao", r[PC] - base);
         }
     }
     if (traco(POR_REGS, tids[escolhida], 0, guardados) < 0)

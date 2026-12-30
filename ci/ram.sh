@@ -19,7 +19,7 @@ cat > "$G/init" <<'I'
 B=/bin/busybox
 $B mkdir -p /proc; $B mount -t proc proc /proc; $B mount -t proc proc /raiz/proc
 Z=/raiz/tmp_bt/zvu
-entrar() { echo "E$1 $($B chroot /raiz /tmp_bt/zvu/entrar $2) rc=$?"; }
+entrar() { x=$($B chroot /raiz /tmp_bt/zvu/entrar $2); r=$?; echo "E$1 $(echo "$x" | $B tr '\n' ' ')rc=$r"; }
 camera() { # número modo módulos ações
     $B rm -rf /raiz/tmp /raiz/usr/lib/libObj.so /raiz/usr/lib/libmpr.so /raiz/usr/lib/libosal_uipc.so /raiz/usr/lib/viewUnified2.so /raiz/dev/mem
     $B mkdir -p /raiz/tmp; : > /raiz/tmp/espera; printf "$3" > $Z/modulos

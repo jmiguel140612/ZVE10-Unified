@@ -45,7 +45,8 @@ int main(void)
     OK(MOD("exposicao=1\ntrava_awb=1\nmfnr=1\n") == 7);
     OK(MOD("mfnr=1\nexposicao=0\n") == ZVU_MOD_MFNR);
     OK(MOD("exposicao=1\ntrava_awb=1\nmfnr=1\ndupla=1\n") == 15);
-    OK(MOD("exposicao=1\ntrava_awb=1\nmfnr=1\ndupla=1\nvideo=1\n") == 31);
+    OK(MOD("exposicao=1\ntrava_awb=1\nmfnr=1\ndupla=1\nvideo=1\nvideo4k=1\n") == 63);
+    OK(MOD("dupla=1\nvideo4k=1\n") == (ZVU_MOD_DUPLA | ZVU_MOD_VIDEO_4K));
     OK(MOD("dupla=1\n") == ZVU_MOD_DUPLA);
     OK(MOD("exposicao=1\nexposicao=1\n") == 0);
     OK(MOD("exposicao=1\nwifi_5g=1\n") == 0);

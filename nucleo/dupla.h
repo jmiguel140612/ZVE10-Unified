@@ -38,11 +38,13 @@ int zvu_gravando(void);
 
 enum { ZVU_VIDEO_OK, ZVU_VIDEO_GRAVANDO, ZVU_VIDEO_DIFERENTE, ZVU_VIDEO_DESFEITO, ZVU_VIDEO_REINICIAR,
        ZVU_VIDEO_BLOQUEADO };
-/* Só com "video=1" em /setting/zvu/modulos. */
+enum { ZVU_VIDEO_HD = 1, ZVU_VIDEO_4K = 2 };
+/* Um bit por modo: "video=1" e "video4k=1" em /setting/zvu/modulos. */
 extern uint32_t zvu_video_liberado;
-/* 0 não, 1 HD, 2 4K. */
+/* 0, ZVU_VIDEO_HD ou ZVU_VIDEO_4K. */
 int zvu_video_ligado(void);
-int zvu_video_alternar(void);
+/* Liga ou desliga o modo; ligar um desliga o outro. */
+int zvu_video_alternar(uint32_t modo);
 
 int zvu_trava_ligada(void);
 int zvu_trava_alternar(void);

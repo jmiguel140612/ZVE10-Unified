@@ -1,17 +1,17 @@
 /* 4K em 4:2:2, 8 bits, 100 Mb/s: só tabelas do codificador, nenhum código.
  *
- * TEORICAMENTE POSSÍVEL, SEM PROVA NA ZV-E10. Os valores são os do modo "4K 8b 422"
- * de https://github.com/ivica00/bionz-x-research (mods/cine422/cine422.c, licença MIT,
- * texto em tabela_422.h), escrito para a ILCE-6400. Os endereços de perfil e canal na
- * ZV-E10 vêm de nolan2628/ZVE10-Plugin@0a875f7; o de GOP (o primeiro de cada trio) é
- * deduzido pelo mesmo desenho de tabela. Linhas 0, 1 e 4: 29,97p, 25p e 23,98p.
- *
- * Fica fora do menu até `python -m zvu_check video PASTA` aprovar o backup da câmera.
+ * EXPERIMENTAL: não achei prova de 4K em 4:2:2 na ZV-E10.
+ *   - Valores: modo "4K 8b 422" de https://github.com/ivica00/bionz-x-research
+ *     (mods/cine422/cine422.c, licença MIT, texto em tabela_422.h), da ILCE-6400.
+ *   - Perfil e canal na ZV-E10: nolan2628/ZVE10-Plugin@0a875f7 (zvp_hires.c).
+ *   - GOP, o primeiro de cada trio: qn06142/zv-e10-re (mods/bitrate_boost), que
+ *     relata um 4K de 230 Mb/s sem quadros B gravado numa ZV-E10 com esta tabela.
+ * Linhas 0, 1 e 4: 29,97p, 25p e 23,98p. Antes de escrever, o núcleo confere na
+ * câmera o cabeçalho do programa e os nove pontos.
  */
 #ifndef ZVU_TABELA_4K422_H
 #define ZVU_TABELA_4K422_H
 #include "tabela_422.h"
-#define ZVU_4K_CONFERIDO 0
 enum { N_4K422 = 9 };
 static const Ponto422 tabela_4k422[N_4K422] = {
     { 0x03e8a63c, 4, { 0x03, 0x00, 0x0f, 0x00 }, { 0x01, 0x00, 0x0f, 0x00 } },

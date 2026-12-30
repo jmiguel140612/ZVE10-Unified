@@ -5,7 +5,7 @@
  *   - com XAVC S HD 24p/30p: 1080p de todo o quadro;
  *   - com XAVC S 4K 24p/30p: 1080p a partir da leitura em 4.9K.
  *
- * O 4K em 4:2:2 está pronto, mas travado: ver tabela_4k422.h.
+ * O 4K em 4:2:2 é outro modo, só de tabelas: ver tabela_4k422.h.
  *
  * Os endereços e a sequência são os de nolan2628/ZVE10-Plugin@0a875f7
  * (zvp_hires.c), que cita ivica00/bionz-x-research (licença MIT, ver
@@ -30,15 +30,9 @@ extern void zvu_desvio_param(void);
 u32 zvu_volta_param, zvu_param_texto;
 #pragma GCC visibility pop
 
-/* 0 desligado, 1 HD, 2 4K. */
 static u32 ligado, desviado, estragado;
-#if defined(ZVU_TESTE) || ZVU_4K_CONFERIDO
-enum { ULTIMO = 2 };
-#else
-enum { ULTIMO = 1 };
-#endif
-static const Ponto422 *ponto(u32 modo, int i) { return modo == 2 ? &tabela_4k422[i] : &tabela_422[i]; }
-static int total(u32 modo) { return modo == 2 ? N_4K422 : N_422; }
+static const Ponto422 *ponto(u32 modo, int i) { return modo == ZVU_VIDEO_4K ? &tabela_4k422[i] : &tabela_422[i]; }
+static int total(u32 modo) { return modo == ZVU_VIDEO_4K ? N_4K422 : N_422; }
 
 static volatile uint8_t *abrir(long fd, u32 pa)
 {
@@ -122,12 +116,12 @@ static int restaurar(long fd, u32 modo, int de)
     return ok;
 }
 
-static int trocar(long fd)
+static int trocar(long fd, u32 modo)
 {
     if (!cabecalho(fd))
         return ZVU_VIDEO_DIFERENTE;
-    u32 modo = ligado + 1;
     if (ligado) {
+        u32 era = ligado;
         for (int i = 0; i < total(ligado); i++)
             if (!situacao(fd, ponto(ligado, i)))
                 return ZVU_VIDEO_DIFERENTE;
@@ -136,7 +130,7 @@ static int trocar(long fd)
             return ZVU_VIDEO_REINICIAR;
         }
         __atomic_store_n(&ligado, 0, __ATOMIC_RELEASE);
-        if (modo > ULTIMO)
+        if (era == modo)
             return ZVU_VIDEO_OK;
     }
     for (int i = 0; i < total(modo); i++)
@@ -158,7 +152,7 @@ static int trocar(long fd)
 __attribute__((used, visibility("hidden"))) const u32 *zvu_video_param(const u32 *p)
 {
     static u32 copia[N_PARAM];
-    if (!p || __atomic_load_n(&ligado, __ATOMIC_ACQUIRE) != 1 || p[P_LARGURA] != 3840 || p[P_ALTURA] != 2160)
+    if (!p || __atomic_load_n(&ligado, __ATOMIC_ACQUIRE) != ZVU_VIDEO_HD || p[P_LARGURA] != 3840 || p[P_ALTURA] != 2160)
         return p;
     for (int i = 0; i < N_PARAM; i++)
         ((volatile u32 *)copia)[i] = p[i];
@@ -172,16 +166,16 @@ u32 zvu_video_liberado;
 
 int zvu_video_ligado(void) { return (int)ligado; }
 
-int zvu_video_alternar(void)
+int zvu_video_alternar(u32 modo)
 {
     static const u32 original[2] = { 0x4604b5f8, 0x489aaf00 };
-    if (!zvu_video_liberado)
+    if (!(zvu_video_liberado >> modo & 1))
         return ZVU_VIDEO_BLOQUEADO;
     if (estragado)
         return ZVU_VIDEO_REINICIAR;
     if (zvu_gravando() != 0)
         return ZVU_VIDEO_GRAVANDO;
-    if (!desviado) {
+    if (modo == ZVU_VIDEO_HD && !desviado) {
         u32 mpr = zvu_mpr();
         if (!mpr || !zvu_iguais(mpr + PARAM, original, 2))
             return ZVU_VIDEO_DIFERENTE;
@@ -194,7 +188,7 @@ int zvu_video_alternar(void)
     long fd = zvu_sys(S_OPEN, (long)"/dev/mem", O_RDWR | O_SYNC | O_CLOEXEC, 0, 0);
     if (fd < 0)
         return ZVU_VIDEO_DIFERENTE;
-    int r = trocar(fd);
+    int r = trocar(fd, modo);
     zvu_sys(S_CLOSE, fd, 0, 0, 0);
     return r;
 }

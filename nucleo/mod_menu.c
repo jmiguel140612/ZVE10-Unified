@@ -34,7 +34,7 @@ enum { MENU_RAIZ = 0x186ac, MENU_TITULO = 0x5470, MENU_LINHA = 0x9350, LINHA_PAS
        LINHA_NOME = 0x7c8, LINHA_VALOR = 0xb60 };
 enum { RES_PERSONALIZADO = 0x0204e0de, RES_DESLIGADO = 0x0204e970 };
 
-enum { L_DUPLA, L_MODO, L_CONTINUA, L_TRAVA, L_MOLDURA, L_TEMP, L_422, N_LINHAS };
+enum { L_DUPLA, L_MODO, L_CONTINUA, L_TRAVA, L_MOLDURA, L_TEMP, L_4K, L_HD, N_LINHAS };
 enum { POR_PAGINA = 6, N_PAGINAS = (N_LINHAS + POR_PAGINA - 1) / POR_PAGINA };
 
 /* Ocultas também aqui: senão o endereço viria de uma tabela do carregador. */
@@ -49,7 +49,7 @@ static void *vt[N_VT];
 static Item aba, paginas[N_PAGINAS], linhas[N_LINHAS], opcao;
 static Item *da_aba[N_PAGINAS], *da_pagina[N_LINHAS], *da_linha[2], *da_raiz[7];
 static Item *aba6;
-static int resultado = ZVU_DUPLA_OK, trava_falhou, temp_falhou, video = ZVU_VIDEO_OK;
+static int resultado = ZVU_DUPLA_OK, trava_falhou, temp_falhou, video[3];
 
 static int zero(void) { return 0; }
 static int um(void) { return 1; }
@@ -216,8 +216,10 @@ static const char *valor(int linha)
         [ZVU_VIDEO_OK] = "Não", [ZVU_VIDEO_GRAVANDO] = "Pare a gravação",
         [ZVU_VIDEO_DIFERENTE] = "Indisponível", [ZVU_VIDEO_DESFEITO] = "Falhou, desfeito",
         [ZVU_VIDEO_REINICIAR] = "Reinicie a câmera", [ZVU_VIDEO_BLOQUEADO] = "Bloqueado" };
-    if (linha == L_422)
-        return video != ZVU_VIDEO_OK || !zvu_video_ligado() ? erros[video] : zvu_video_ligado() == 2 ? "4K" : "HD";
+    if (linha == L_4K || linha == L_HD) {
+        int modo = linha == L_4K ? ZVU_VIDEO_4K : ZVU_VIDEO_HD;
+        return video[modo] == ZVU_VIDEO_OK && zvu_video_ligado() == modo ? "Sim" : erros[video[modo]];
+    }
     if (linha == L_TEMP)
         return temp_falhou || zvu_temp_ligada() < 0 ? "Indisponível" : zvu_temp_ligada() ? "Sim" : "Não";
     if (linha == L_TRAVA)
@@ -230,7 +232,8 @@ static u32 rotulo(u32 menu, int linha, u32 qual) { return menu + MENU_LINHA + (u
 __attribute__((used, visibility("hidden"))) void zvu_menu_desenho(u32 menu, u32 opcoes)
 {
     static const char nomes[N_LINHAS][24] = { "Dupla exposição", "Modo de mistura", "Repetir sempre",
-                                           "Travar exp. no vídeo", "Moldura na tela", "Temperatura na tela", "Vídeo 4:2:2" };
+                                           "Travar exp. no vídeo", "Moldura na tela", "Temperatura na tela", "Vídeo 4K 4:2:2",
+                                           "Vídeo HD 4:2:2" };
     Item *raiz = menu ? *(Item **)(uintptr_t)(menu + MENU_RAIZ) : 0;
     int minha = raiz && raiz->filhos == da_raiz;
     if (minha)
@@ -261,8 +264,9 @@ __attribute__((used, visibility("hidden"))) int zvu_menu_ok(u32 menu, Item *item
         zvu_dupla_ajustar();
     } else if (l == L_TRAVA) {
         trava_falhou = !zvu_trava_alternar();
-    } else if (l == L_422) {
-        video = zvu_video_alternar();
+    } else if (l == L_4K || l == L_HD) {
+        u32 modo = l == L_4K ? ZVU_VIDEO_4K : ZVU_VIDEO_HD;
+        video[modo] = zvu_video_alternar(modo);
     } else if (l == L_TEMP) {
         temp_falhou = !zvu_temp_alternar();
     } else if (l == L_MOLDURA) {
@@ -271,7 +275,7 @@ __attribute__((used, visibility("hidden"))) int zvu_menu_ok(u32 menu, Item *item
         zvu_dupla_continua = !zvu_dupla_continua;
         zvu_dupla_ajustar();
     }
-    if (l != L_DUPLA && l != L_422)
+    if (l != L_DUPLA && l != L_4K && l != L_HD)
         zvu_ajustes_guardar();
     int p = (int)(item->pai - paginas); /* sem divisão, que pediria a libgcc */
     for (int i = 0; i < paginas[p].n_filhos; i++)

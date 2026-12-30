@@ -94,7 +94,8 @@ __attribute__((visibility("default"))) void zvu_inicio(void)
     /* Sem o vigia a partida nunca seria confirmada; então nenhum módulo liga. */
     if (zvu_criar_thread(pilha + sizeof(pilha), zvu_vigia) > 0 && modulos) {
         zvu_exposicao_iniciar(modulos);
-        zvu_video_liberado = modulos & ZVU_MOD_VIDEO;
+        zvu_video_liberado = (modulos & ZVU_MOD_VIDEO ? 1u << ZVU_VIDEO_HD : 0) |
+                             (modulos & ZVU_MOD_VIDEO_4K ? 1u << ZVU_VIDEO_4K : 0);
         if (modulos & ZVU_MOD_DUPLA)
             zvu_dupla_iniciar();
     }

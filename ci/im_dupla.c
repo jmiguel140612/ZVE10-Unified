@@ -352,22 +352,23 @@ __attribute__((used, noreturn)) void principal(long *sp)
     redesenhar(menu, 3);
     printf("abas=%d raiz=%d redesenho=%d titulo=%s popup=%d", raiz.n, certo, redesenhos, titulo, ok(&abas[0]));
 
-    if (m == 'v' || m == 'w' || m == 'x') {
+    if (m >= 'v' && m <= 'z') {
         montar_memoria();
         if (m == 'w') memoria[tabela_422[32].pa + 41] ^= 1;
         if (m == 'x') *(volatile u32 *)0x60000f00 = 20;
+        if (m == 'y') *(volatile u32 *)0x60000f00 = 5;
+        if (m == 'z') memoria[tabela_4k422[8].pa] ^= 1;
         i32 paginas = 0;
         ((int (*)(Item *, i32 *))raiz.filhos[6]->vt[4])(raiz.filhos[6], &paginas);
         raiz.filhos[6]->escolhido = 2;
         redesenhar(menu, 3);
-        printf(" paginas=%d %s=%s", paginas, nomes[0], valores[0]);
-        gravando = 1; ok(item(6)); printf(" gravando=%s/%d", valores[0], pontos(0)); gravando = 0;
-        ok(item(6)); printf(" liga=%s/%d/%d", valores[0], pontos(0), pontos(1));
+        printf(" paginas=%d %s=%s %s=%s", paginas, nomes[0], valores[0], nomes[1], valores[1]);
+        gravando = 1; ok(item(6)); ok(item(7)); printf(" gravando=%s/%s/%d", valores[0], valores[1], pontos(0)); gravando = 0;
+        ok(item(7)); printf(" hd=%s/%d/%d", valores[1], pontos(0), pontos(1));
         param(49, 3840, 2160); param(14, 1920, 1080);
-        ok(item(6)); printf(" de_novo=%s/%d/%d", valores[0], pontos(0), pontos(1));
+        ok(item(6)); printf(" 4k=%s/%d/%d hd=%s/%d", valores[0], pontos4k(0), pontos4k(1), valores[1], pontos(0));
         param(49, 3840, 2160);
-        printf(" quatro_k=%d/%d", pontos4k(0), pontos4k(1));
-        if (m == 'v') { ok(item(6)); printf(" fim=%s/%d/%d", valores[0], pontos(0), pontos4k(0)); }
+        ok(item(6)); printf(" de_novo=%s/%d/%d", valores[0], pontos4k(0), pontos(0));
         printf("\n");
         fflush(0);
         exit(7);

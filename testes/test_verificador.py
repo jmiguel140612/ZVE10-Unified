@@ -183,14 +183,13 @@ class TabelasDeVideo(unittest.TestCase):
             nucleo[pontos[4][0] - AV_CAM_PA] ^= 1
             self.assertEqual(conferir_video(nucleo, nome)[2], [pontos[4][0]])
 
-    def test_4k_coerente_com_hd_e_travado(self):
+    def test_4k_coerente_com_hd(self):
         from zvu_check.bibliotecas import ler_tabela_video
         hd = {pa: antes for pa, antes, _ in ler_tabela_video("tabela_422.h")}
         k4 = {pa: antes for pa, antes, _ in ler_tabela_video("tabela_4k422.h")}
         comuns = hd.keys() & k4.keys()
         self.assertEqual(len(comuns), 6)
         self.assertTrue(all(hd[p] == k4[p] for p in comuns))
-        self.assertIn("#define ZVU_4K_CONFERIDO 0\n", (RAIZ / "nucleo/tabela_4k422.h").read_text(encoding="utf-8"))
 
 
 class MapaDupla(unittest.TestCase):

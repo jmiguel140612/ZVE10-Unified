@@ -8,7 +8,7 @@
  *            | g (muda e grava as escolhas) | j (só mostra as lembradas)
  *            | v (4:2:2) | w (4:2:2, um byte diferente) | x (4:2:2, falha no meio)
  */
-#include "../nucleo/tabela_422.h"
+#include "../nucleo/tabela_4k422.h"
 typedef unsigned char u8;
 typedef unsigned int u32;
 typedef int i32;
@@ -158,6 +158,7 @@ static void montar_memoria(void)
     memoria = arq;
     por(0x35c6000, (const u8 *)cab, 12); w(0x35c60b8, 0x64560700); w(0x35c60bc, 0xd7a20);
     for (int i = 0; i < N_422; i++) por(tabela_422[i].pa, tabela_422[i].antes, tabela_422[i].n);
+    for (int i = 0; i < N_4K422; i++) por(tabela_4k422[i].pa, tabela_4k422[i].antes, tabela_4k422[i].n);
     close(fd);
 }
 static int pontos(int novo) /* quantos pontos têm exatamente estes bytes */
@@ -167,6 +168,17 @@ static int pontos(int novo) /* quantos pontos têm exatamente estes bytes */
         const u8 *b = novo ? tabela_422[i].novo : tabela_422[i].antes;
         int ok = 1;
         for (u32 k = 0; k < tabela_422[i].n; k++) ok &= memoria[tabela_422[i].pa + k] == b[k];
+        certos += ok;
+    }
+    return certos;
+}
+static int pontos4k(int novo)
+{
+    int certos = 0;
+    for (int i = 0; i < N_4K422; i++) {
+        int ok = 1;
+        for (u32 k = 0; k < tabela_4k422[i].n; k++)
+            ok &= memoria[tabela_4k422[i].pa + k] == (novo ? tabela_4k422[i].novo : tabela_4k422[i].antes)[k];
         certos += ok;
     }
     return certos;
@@ -354,6 +366,8 @@ __attribute__((used, noreturn)) void principal(long *sp)
         param(49, 3840, 2160); param(14, 1920, 1080);
         ok(item(6)); printf(" de_novo=%s/%d/%d", valores[0], pontos(0), pontos(1));
         param(49, 3840, 2160);
+        printf(" quatro_k=%d/%d", pontos4k(0), pontos4k(1));
+        if (m == 'v') { ok(item(6)); printf(" fim=%s/%d/%d", valores[0], pontos(0), pontos4k(0)); }
         printf("\n");
         fflush(0);
         exit(7);

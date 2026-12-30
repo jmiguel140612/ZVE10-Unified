@@ -5,6 +5,8 @@
  *   - com XAVC S HD 24p/30p: 1080p de todo o quadro;
  *   - com XAVC S 4K 24p/30p: 1080p a partir da leitura em 4.9K.
  *
+ * O 4K em 4:2:2 está pronto, mas travado: ver tabela_4k422.h.
+ *
  * Os endereços e a sequência são os de nolan2628/ZVE10-Plugin@0a875f7
  * (zvp_hires.c), que cita ivica00/bionz-x-research (licença MIT, ver
  * tabela_422.h). Troca código e tabelas do processador de imagem só na memória:
@@ -14,7 +16,7 @@
 #include <stdint.h>
 #include "nucleo.h"
 #include "dupla.h"
-#include "tabela_422.h"
+#include "tabela_4k422.h"
 
 typedef uint32_t u32;
 
@@ -28,7 +30,15 @@ extern void zvu_desvio_param(void);
 u32 zvu_volta_param, zvu_param_texto;
 #pragma GCC visibility pop
 
+/* 0 desligado, 1 HD, 2 4K. */
 static u32 ligado, desviado, estragado;
+#if defined(ZVU_TESTE) || ZVU_4K_CONFERIDO
+enum { ULTIMO = 2 };
+#else
+enum { ULTIMO = 1 };
+#endif
+static const Ponto422 *ponto(u32 modo, int i) { return modo == 2 ? &tabela_4k422[i] : &tabela_422[i]; }
+static int total(u32 modo) { return modo == 2 ? N_4K422 : N_422; }
 
 static volatile uint8_t *abrir(long fd, u32 pa)
 {
@@ -104,11 +114,11 @@ static int escrever(long fd, const Ponto422 *t, const uint8_t *b)
     return ok;
 }
 
-static int restaurar(long fd, int de)
+static int restaurar(long fd, u32 modo, int de)
 {
     int ok = 1;
     for (int i = de; i >= 0; i--)
-        ok &= escrever(fd, &tabela_422[i], tabela_422[i].antes);
+        ok &= escrever(fd, ponto(modo, i), ponto(modo, i)->antes);
     return ok;
 }
 
@@ -116,25 +126,30 @@ static int trocar(long fd)
 {
     if (!cabecalho(fd))
         return ZVU_VIDEO_DIFERENTE;
-    for (int i = 0; i < N_422; i++)
-        if (!(situacao(fd, &tabela_422[i]) & (ligado ? 3 : 1)))
-            return ZVU_VIDEO_DIFERENTE;
+    u32 modo = ligado + 1;
     if (ligado) {
-        if (!restaurar(fd, N_422 - 1)) {
+        for (int i = 0; i < total(ligado); i++)
+            if (!situacao(fd, ponto(ligado, i)))
+                return ZVU_VIDEO_DIFERENTE;
+        if (!restaurar(fd, ligado, total(ligado) - 1)) {
             estragado = 1;
             return ZVU_VIDEO_REINICIAR;
         }
         __atomic_store_n(&ligado, 0, __ATOMIC_RELEASE);
-        return ZVU_VIDEO_OK;
+        if (modo > ULTIMO)
+            return ZVU_VIDEO_OK;
     }
-    for (int i = 0; i < N_422; i++)
-        if (!escrever(fd, &tabela_422[i], tabela_422[i].novo)) {
-            if (restaurar(fd, i))
+    for (int i = 0; i < total(modo); i++)
+        if (!(situacao(fd, ponto(modo, i)) & 1))
+            return ZVU_VIDEO_DIFERENTE;
+    for (int i = 0; i < total(modo); i++)
+        if (!escrever(fd, ponto(modo, i), ponto(modo, i)->novo)) {
+            if (restaurar(fd, modo, i))
                 return ZVU_VIDEO_DESFEITO;
             estragado = 1;
             return ZVU_VIDEO_REINICIAR;
         }
-    __atomic_store_n(&ligado, 1, __ATOMIC_RELEASE);
+    __atomic_store_n(&ligado, modo, __ATOMIC_RELEASE);
     return ZVU_VIDEO_OK;
 }
 
@@ -143,7 +158,7 @@ static int trocar(long fd)
 __attribute__((used, visibility("hidden"))) const u32 *zvu_video_param(const u32 *p)
 {
     static u32 copia[N_PARAM];
-    if (!p || !__atomic_load_n(&ligado, __ATOMIC_ACQUIRE) || p[P_LARGURA] != 3840 || p[P_ALTURA] != 2160)
+    if (!p || __atomic_load_n(&ligado, __ATOMIC_ACQUIRE) != 1 || p[P_LARGURA] != 3840 || p[P_ALTURA] != 2160)
         return p;
     for (int i = 0; i < N_PARAM; i++)
         ((volatile u32 *)copia)[i] = p[i];

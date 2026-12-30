@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import hashlib
+import re
 import tomllib
 import zlib
 from pathlib import Path
@@ -10,6 +11,8 @@ from .backup import Particao, ler_particoes
 from .ext2 import Ext2
 from .fat import ler_arquivo
 from .nucleo import RAIZ
+
+AV_CAM_PA = 0x035C6000  # onde o av-cam.bin fica na memória física
 
 
 def conferir_bibliotecas(pasta: Path, particao: Particao | None = None,
@@ -58,6 +61,38 @@ def conferir_dupla(pasta: Path, sistema: Particao, regra: dict, libmpr: bytes | 
             d[t["posicao"]:t["posicao"] + len(t["bytes"]) // 2] == bytes.fromhex(t["bytes"])
             for t in regra["libmpr.so"])),
     }
+
+
+def ler_tabela_video(nome: str) -> list[tuple[int, bytes, bytes]]:
+    """Pontos de nucleo/<nome>: endereço físico, bytes de fábrica, bytes novos."""
+    texto = (RAIZ / "nucleo" / nome).read_text(encoding="utf-8").split("] = {", 1)[1]
+    pontos = []
+    for m in re.finditer(r"\{ (0x\w{8}), (\d+),\s*\{([^}]*)\},\s*\{([^}]*)\} \}", texto):
+        a, b = (bytes(int(x, 16) for x in m[k].split(",")) for k in (3, 4))
+        if not len(a) == len(b) == int(m[2]):
+            raise ValueError(f"{nome}: tamanho errado em {m[1]}")
+        pontos.append((int(m[1], 16), a, b))
+    return pontos
+
+
+def conferir_video(nucleo: bytes, nome: str) -> tuple[int, int, list[int]]:
+    """Quantos pontos têm os bytes de fábrica, quantos só existem com a câmera ligada, e os diferentes."""
+    certos, so_ligada, ruins = 0, 0, []
+    for pa, antes, _ in ler_tabela_video(nome):
+        i = pa - AV_CAM_PA
+        if i >= len(nucleo):
+            so_ligada += 1
+        elif nucleo[i:i + len(antes)] == antes:
+            certos += 1
+        else:
+            ruins.append(pa)
+    return certos, so_ligada, ruins
+
+
+def ler_av_cam(pasta: Path) -> bytes | None:
+    sistema = next(p for p in ler_particoes() if p.nome == "nflasha3")
+    with (pasta / "nflasha.read1.bin").open("rb") as f:
+        return ler_arquivo(f, sistema.inicio, "av-cam.bin")
 
 
 def gerar_impressoes(pasta: Path) -> str:

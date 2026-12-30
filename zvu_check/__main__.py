@@ -7,7 +7,7 @@ from itertools import combinations
 from pathlib import Path
 
 from .backup import conferir, ler_particoes
-from .bibliotecas import conferir_bibliotecas, conferir_dupla, gerar_impressoes, gerar_impressoes_lib, ler_libmpr, regra_dupla
+from .bibliotecas import conferir_bibliotecas, conferir_dupla, conferir_video, gerar_impressoes, gerar_impressoes_lib, ler_av_cam, ler_libmpr, regra_dupla
 from .elf import checar
 from .instalar import Falhou, Recusado, camera_do_backup, ensaiar
 from .nucleo import (ManifestoInvalido, comparar, comparar_projetos, ler_mapa,
@@ -41,6 +41,8 @@ def main(argv: list[str] | None = None) -> int:
     lib.add_argument("pasta", type=Path)
     dup = s.add_parser("dupla", help="confere no backup os pontos que a dupla exposição de 24 MP usa")
     dup.add_argument("pasta", type=Path)
+    vid = s.add_parser("video", help="confere no backup as tabelas do vídeo em 4:2:2, HD e 4K")
+    vid.add_argument("pasta", type=Path)
     imp = s.add_parser("impressoes", help="gera do backup as somas que o motor de 24 MP confere antes de agir")
     imp.add_argument("pasta", type=Path)
     ens = s.add_parser("ensaiar", help="simula instalar e remover o núcleo com os arquivos de um backup")
@@ -88,6 +90,18 @@ def main(argv: list[str] | None = None) -> int:
                 return 1
             print("Os pontos internos são os esperados. Isso não prova que a função é estável.")
             return 0
+        if args.cmd == "video":
+            if (nucleo := ler_av_cam(args.pasta)) is None:
+                raise ValueError("av-cam.bin ausente no backup")
+            falhou = False
+            for rotulo, nome in (("HD", "tabela_422.h"), ("4K", "tabela_4k422.h")):
+                certos, so_ligada, ruins = conferir_video(nucleo, nome)
+                print(f"{rotulo}: {certos} iguais, {so_ligada} só com a câmera ligada, {len(ruins)} diferentes "
+                      + " ".join(f"{x:#010x}" for x in ruins))
+                falhou |= bool(ruins)
+            print("REPROVADO. Não ligue os modos com diferença." if falhou else
+                  "As tabelas são as esperadas. Isso não prova que o vídeo grava.")
+            return int(falhou)
         if args.cmd == "impressoes":
             print("/* ==== nucleo/dupla/impressoes.h ==== */\n" + gerar_impressoes(args.pasta))
             print("/* ==== nucleo/impressoes_lib.h ==== */\n" + gerar_impressoes_lib(args.pasta), end="")

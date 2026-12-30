@@ -166,6 +166,33 @@ class RepositorioLimpo(unittest.TestCase):
                 self.assertIsNone(self.SEGREDOS.search((RAIZ / n).read_text(encoding="utf-8")))
 
 
+class TabelasDeVideo(unittest.TestCase):
+    NOMES = {"tabela_422.h": (33, 6), "tabela_4k422.h": (9, 0)}
+
+    def test_conferencia(self):
+        from zvu_check.bibliotecas import AV_CAM_PA, conferir_video, ler_tabela_video, regra_dupla
+        for nome, (total, so_ligada) in self.NOMES.items():
+            pontos = ler_tabela_video(nome)
+            self.assertEqual(len(pontos), total)
+            nucleo = bytearray(regra_dupla()["tamanho"])
+            for pa, antes, _ in pontos:
+                i = pa - AV_CAM_PA
+                if i < len(nucleo):
+                    nucleo[i:i + len(antes)] = antes
+            self.assertEqual(conferir_video(nucleo, nome), (total - so_ligada, so_ligada, []))
+            nucleo[pontos[4][0] - AV_CAM_PA] ^= 1
+            self.assertEqual(conferir_video(nucleo, nome)[2], [pontos[4][0]])
+
+    def test_4k_coerente_com_hd_e_travado(self):
+        from zvu_check.bibliotecas import ler_tabela_video
+        hd = {pa: antes for pa, antes, _ in ler_tabela_video("tabela_422.h")}
+        k4 = {pa: antes for pa, antes, _ in ler_tabela_video("tabela_4k422.h")}
+        comuns = hd.keys() & k4.keys()
+        self.assertEqual(len(comuns), 6)
+        self.assertTrue(all(hd[p] == k4[p] for p in comuns))
+        self.assertIn("#define ZVU_4K_CONFERIDO 0\n", (RAIZ / "nucleo/tabela_4k422.h").read_text(encoding="utf-8"))
+
+
 class MapaDupla(unittest.TestCase):
     def test_pontos_dentro_do_arquivo(self):
         from zvu_check.bibliotecas import regra_dupla

@@ -217,7 +217,7 @@ static const char *valor(int linha)
         [ZVU_VIDEO_DIFERENTE] = "Indisponível", [ZVU_VIDEO_DESFEITO] = "Falhou, desfeito",
         [ZVU_VIDEO_REINICIAR] = "Reinicie a câmera" };
     if (linha == L_422)
-        return video == ZVU_VIDEO_OK && zvu_video_ligado() ? "Sim" : erros[video];
+        return video != ZVU_VIDEO_OK || !zvu_video_ligado() ? erros[video] : zvu_video_ligado() == 2 ? "4K" : "HD";
     if (linha == L_TEMP)
         return temp_falhou || zvu_temp_ligada() < 0 ? "Indisponível" : zvu_temp_ligada() ? "Sim" : "Não";
     if (linha == L_TRAVA)
@@ -230,7 +230,7 @@ static u32 rotulo(u32 menu, int linha, u32 qual) { return menu + MENU_LINHA + (u
 __attribute__((used, visibility("hidden"))) void zvu_menu_desenho(u32 menu, u32 opcoes)
 {
     static const char nomes[N_LINHAS][24] = { "Dupla exposição", "Modo de mistura", "Repetir sempre",
-                                           "Travar exp. no vídeo", "Moldura na tela", "Temperatura na tela", "Vídeo HD 4:2:2" };
+                                           "Travar exp. no vídeo", "Moldura na tela", "Temperatura na tela", "Vídeo 4:2:2" };
     Item *raiz = menu ? *(Item **)(uintptr_t)(menu + MENU_RAIZ) : 0;
     int minha = raiz && raiz->filhos == da_raiz;
     if (minha)

@@ -37,6 +37,7 @@ uint32_t zvu_mpr(void);
 int zvu_gravando(void);
 
 enum { ZVU_VIDEO_OK, ZVU_VIDEO_GRAVANDO, ZVU_VIDEO_DIFERENTE, ZVU_VIDEO_DESFEITO, ZVU_VIDEO_REINICIAR };
+/* 0 não, 1 HD, 2 4K. */
 int zvu_video_ligado(void);
 int zvu_video_alternar(void);
 

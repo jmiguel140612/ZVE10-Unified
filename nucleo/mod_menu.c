@@ -255,6 +255,8 @@ __attribute__((used, visibility("hidden"))) int zvu_menu_ok(u32 menu, Item *item
         zvu_dupla_continua = !zvu_dupla_continua;
         zvu_dupla_ajustar();
     }
+    if (l != L_DUPLA)
+        zvu_ajustes_guardar();
     for (int i = 0; i < N_LINHAS; i++)
         escrever(rotulo(menu, i, LINHA_VALOR), valor(i));
     return 1;

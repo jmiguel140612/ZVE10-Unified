@@ -185,6 +185,13 @@ class Constantes(unittest.TestCase):
         crc = int(re.search(r"SA_PROGRAMA_CRC (0x[0-9a-f]+)u", h)[1], 16)
         self.assertEqual((i.MISTURA_TAM, i.MISTURA_CRC), (tam, crc))
 
+    def test_ajustes_iniciais_no_formato_do_nucleo(self):
+        c = (Path(__file__).parents[1] / "nucleo/mod_ajustes.c").read_text(encoding="utf-8")
+        self.assertIn(f'"{i.AJUSTES}"', c)
+        maximo = re.search(r'maximo\[N \+ 1\] = "(\d+)"', c)[1].encode()
+        self.assertEqual(len(i.AJUSTES_INICIAIS), len(maximo) + 1)
+        self.assertTrue(all(48 <= a <= b for a, b in zip(i.AJUSTES_INICIAIS, maximo)))
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -5,6 +5,7 @@
  * O motor também é falso: o verdadeiro é testado em testes/dupla.
  *
  * Uso: im.elf normal | bytes | raw | t (devolução falha) | s (sem mensagens)
+ *            | g (muda e grava as escolhas) | j (só mostra as lembradas)
  */
 typedef unsigned char u8;
 typedef unsigned int u32;
@@ -300,6 +301,15 @@ __attribute__((used, noreturn)) void principal(long *sp)
     void (*redesenhar)(void *, u32) = (void *)(VIEW + 0x8629f9);
     redesenhar(menu, 3);
     printf("abas=%d raiz=%d redesenho=%d titulo=%s popup=%d", raiz.n, certo, redesenhos, titulo, ok(&abas[0]));
+
+    if (m == 'g' || m == 'j') {
+        if (m == 'g') { ok(item(1)); ok(item(2)); ok(item(4)); ok(item(4)); ok(item(5)); sleep(3); }
+        tela(20);
+        redesenhar(menu, 3);
+        printf(" lembra=%s/%s/%s/%s/%s/%s\n", valores[0], valores[1], valores[2], valores[3], valores[4], valores[5]);
+        fflush(0);
+        exit(7);
+    }
 
     /* Lixeira na tela de foto, com menu aberto, em vídeo; outro botão nunca é tocado. */
     menu_aberto = 1; printf(" menu=%02d", apertar(0x150100e0)); menu_aberto = 0;

@@ -7,7 +7,8 @@
  * Gravação: /setting é uma partição FAT na memória interna, e /tmp também fica
  * na memória interna, junto de /etc. Por isso o núcleo nunca cria, aumenta,
  * apaga nem renomeia arquivos: só troca bytes de um arquivo de 3 bytes que o
- * instalador já deixou pronto. Se ele faltar, o núcleo não age.
+ * instalador já deixou pronto. Se ele faltar, o núcleo não age. As escolhas da
+ * aba seguem a mesma regra, num arquivo de 6 bytes (mod_ajustes.c).
  *
  * Limite conhecido: esta proteção só existe depois que o carregador do sistema
  * aceita o binário. Antes disso (caso #59) quem protege é zvu_check/elf.py e o

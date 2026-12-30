@@ -124,6 +124,7 @@ ABA="abas=7 raiz=1 redesenho=1 titulo=ZVE10 Unified popup=9 menu=11 video=11 out
 NOMES="[Dupla exposição|Modo de mistura|Repetir sempre|Travar exp. no vídeo|Moldura na tela|Temperatura na tela]"
 TRAVA="trava=Sim/01/2/1/Não tela=0 moldura=9:16 Reels/2656/1,1/0/3064/2576/Não/0"
 TEMP="temp=Sim/468/Não/0/1,0"
+LEMBRA="abas=7 raiz=1 redesenho=1 titulo=ZVE10 Unified popup=9"
 dupla() { # nome biblioteca modulos modo esperado
     printf "$3" > "$R/setting/zvu/modulos"; printf '0-\n' > "$E"
     local antes; antes=$(cd "$R" && find setting -type f -printf '%p:%s ' | sort)
@@ -141,6 +142,19 @@ dupla "temperatura, serviço ausente" /teste.so 'dupla=1\n' s "$ABA lixeira=00/1
 RECUSA="$ABA lixeira=00/0 foto=0 cancela=00/0 $NOMES liga=0/0"
 RESTO="modo=0/Clarear repetir=0/Sim desliga=0"
 dupla "em RAW: recusa e explica" /teste.so 'dupla=1\n' raw "$RECUSA/Use só JPEG $RESTO/Use só JPEG $TRAVA aviso=0/0/0 $TEMP mostradas=260 outra_aba=Sony cargas=0 popups=1"
+A="$R/setting/zvu/ajustes"
+printf '10000\n' > "$A"
+dupla "escolhas: grava" /teste.so 'dupla=1\n' g "$LEMBRA lembra=Desligada/Clarear/Sim/Não/4:5 Retrato/Sim"
+igual "escolhas: no arquivo" "$(cat "$A")" 21021
+dupla "escolhas: lembra na partida seguinte" /teste.so 'dupla=1\n' j "$LEMBRA lembra=Desligada/Clarear/Sim/Não/4:5 Retrato/Sim"
+printf '61141\n' > "$A"
+dupla "escolhas: valores máximos" /teste.so 'dupla=1\n' j "$LEMBRA lembra=Desligada/Média ponderada/Sim/Sim/2.39:1 Cinema/Sim"
+printf '10050\n' > "$A"
+dupla "escolhas: arquivo estragado volta ao padrão" /teste.so 'dupla=1\n' j "$LEMBRA lembra=Desligada/Média/Não/Não/Não/Não"
+printf '1' > "$A"
+dupla "escolhas: outro tamanho, não grava" /teste.so 'dupla=1\n' g "$LEMBRA lembra=Desligada/Clarear/Sim/Não/4:5 Retrato/Sim"
+igual "escolhas: outro tamanho, intacto" "$(cat "$A")" 1
+rm "$A"
 head -c 9000 "$KO" > "$R/setting/zvu/zvu_dupla.ko"
 dupla "motor cortado: não carrega" /teste.so 'dupla=1\n' normal "$RECUSA/Arquivo ausente $RESTO/Arquivo ausente $TRAVA aviso=0/0/0 $TEMP mostradas=260 outra_aba=Sony cargas=0 popups=1"
 cp "$KO" "$R/setting/zvu/zvu_dupla.ko"; rm "$R/setting/zvu/mistura.bin"

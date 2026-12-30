@@ -136,6 +136,7 @@ __attribute__((used, visibility("hidden"))) void zvu_tela(const uint8_t *registr
 {
     if (!registros || n <= 0 || __atomic_exchange_n(&trava, 1, __ATOMIC_ACQUIRE))
         return;
+    zvu_ajustes_aplicar();
     if ((vez++ & 7) == 0) {
         u32 novo = (u32)zvu_dupla_fase();
         if (aviso && !novo)

@@ -54,7 +54,7 @@ Um pacote modular de funções novas para a **Sony ZV-E10 de primeira geração,
 
 | Função | Situação | Origem |
 | --- | --- | --- |
-| Aba "ZVE10 Unified" no menu da câmera | **Integrada** | Custom LUT |
+| Aba "ZVE10 Unified" no menu da câmera, que lembra as escolhas ao desligar | **Integrada** | Custom LUT |
 | Desligar após 3 partidas com falha | **Integrada** | nosso núcleo |
 | Conferir firmware e bytes antes de agir | **Integrada** | nosso núcleo |
 | Instalar e remover com volta automática | Só na câmera simulada ([detalhes](04-instalacao.md)) | nosso núcleo |

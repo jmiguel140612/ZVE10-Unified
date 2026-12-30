@@ -482,6 +482,7 @@ static void instalar_botao(void)
         if (base[L_OBJ] && base[L_VIEW]) {
             if (!confere(L_OBJ) || !confere(L_VIEW))
                 return;
+            zvu_ajustes_ler();
             if (!zvu_tela_instalar(base[L_OBJ]) || !zvu_menu_instalar(base[L_VIEW]))
                 return;
             zvu_volta_evento = base[L_OBJ] + OBJ_EVENTO + 9;

@@ -40,6 +40,10 @@ uint32_t zvu_temp_graus(void);
 int zvu_temp_ligada(void);
 int zvu_temp_alternar(void);
 
+void zvu_ajustes_ler(void);
+void zvu_ajustes_aplicar(void);
+void zvu_ajustes_guardar(void);
+
 /* 0 sem moldura, 1 9:16, 2 4:5, 3 1:1, 4 2.39:1. */
 extern uint32_t zvu_tela_moldura;
 int zvu_tela_instalar(uint32_t obj);

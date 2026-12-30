@@ -22,6 +22,7 @@ LIB, ESTADO = "/setting/zvu/libzvu.so", "/setting/zvu/estado"
 MODULOS, DESLIGADO = "/setting/zvu/modulos", "/setting/zvu/DESLIGADO"
 # Só para a dupla exposição; o núcleo os lê quando a função é ligada, nunca na partida.
 MOTOR, MISTURA = "/setting/zvu/zvu_dupla.ko", "/setting/zvu/mistura.bin"
+AJUSTES, AJUSTES_INICIAIS = "/setting/zvu/ajustes", b"10000\n"  # ver nucleo/mod_ajustes.c
 DMODE, PRELOAD, KEMCO = "/setting/mode/dmode", "/setting/mode/preload", "/setting/kemco.txt"
 # O iniciador só repassa a lista se ela começar por uma destas bibliotecas de
 # depuração da Sony. A mcheckb não existe na câmera, e o carregador a ignora.
@@ -79,7 +80,7 @@ def examinar(cam: Camera, lib: bytes) -> list[str]:
     except ValueError as e:
         p.append(str(e))
     p += [f"outro projeto instalado: {c}" for c in OUTROS if cam.ler(c)]
-    if any(cam.ler(c) is not None for c in (LIB, ESTADO, MODULOS, DESLIGADO, MOTOR, MISTURA)):
+    if any(cam.ler(c) is not None for c in (LIB, ESTADO, MODULOS, DESLIGADO, MOTOR, MISTURA, AJUSTES)):
         p.append("restos de uma instalação anterior em /setting/zvu")
     return p
 
@@ -125,6 +126,7 @@ def instalar(cam: Camera, lib: bytes, guardar: Callable[[dict[str, bytes | None]
         if dupla:
             _por(cam, MOTOR, dupla[0])
             _por(cam, MISTURA, dupla[1])
+        _por(cam, AJUSTES, AJUSTES_INICIAIS)
         _por(cam, MODULOS, modulos)
         cam.change_mode("p", VALOR_PRELOAD)
         _conferido(cam, PRELOAD, VALOR_PRELOAD)
@@ -169,7 +171,7 @@ def desinstalar(cam: Camera, originais: dict[str, bytes | None]) -> None:
         raise NaoDesligue(f"{e}. Mantenha a câmera ligada e repita a remoção") from e
     # Daqui em diante nada disso é lido na partida.
     for c, dados in ((PRELOAD, originais[PRELOAD]), (LIB, None), (ESTADO, None),
-                     (MODULOS, None), (DESLIGADO, None), (MOTOR, None), (MISTURA, None)):
+                     (MODULOS, None), (DESLIGADO, None), (MOTOR, None), (MISTURA, None), (AJUSTES, None)):
         _por(cam, c, dados)
 
 

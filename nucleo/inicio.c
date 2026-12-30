@@ -16,10 +16,11 @@
  */
 #include "nucleo.h"
 #include "dupla.h"
+#include "ram.h"
 
-#define ARQ_ESTADO "/setting/zvu/estado"
-#define ARQ_MODULOS "/setting/zvu/modulos"
-#define ARQ_DESLIGADO "/setting/zvu/DESLIGADO"
+#define ARQ_ESTADO ZVU_PASTA "estado"
+#define ARQ_MODULOS ZVU_PASTA "modulos"
+#define ARQ_DESLIGADO ZVU_PASTA "DESLIGADO"
 
 /* Curto para que desligar logo após ligar raramente pareça travamento. O tempo
  * em suspensão não conta. Não cobre um módulo que falhe mais tarde, ao abrir um
@@ -32,7 +33,9 @@ enum { S_READ = 3, S_WRITE, S_OPEN, S_CLOSE, S_ACCESS = 33,
 enum { ENOENT = 2, EINTR = 4 };
 enum { O_WRONLY = 1, O_NOFOLLOW = 0100000, O_CLOEXEC = 02000000 };
 
+#ifndef ZVU_RAM
 static unsigned char pilha[8192] __attribute__((aligned(16)));
+#endif
 
 #define P(x) ((long)(x))
 
@@ -45,6 +48,30 @@ static long ler(const char *caminho, char *buf, long max)
     zvu_sys(S_CLOSE, fd, 0, 0, 0);
     return n;
 }
+
+static void liberar_video(unsigned modulos)
+{
+    zvu_video_liberado = (modulos & ZVU_MOD_VIDEO ? 1u << ZVU_VIDEO_HD : 0) |
+                         (modulos & ZVU_MOD_VIDEO_4K ? 1u << ZVU_VIDEO_4K : 0);
+}
+
+#ifdef ZVU_RAM
+/* Chamada por ram/entrar.c dentro da câmera, com todas as threads dela paradas:
+ * não pode chamar função da câmera nem esperar por nada. Não grava arquivos.
+ * Os menus de exposição não entram aqui: a câmera só monta o menu ao ligar. */
+__attribute__((used)) int zvu_ram_entrar(void)
+{
+    char buf[ZVU_TAM_MODULOS];
+    long n = ler("/version.txt", buf, sizeof(buf));
+    if (n <= 0 || !zvu_e_firmware_suportado(buf, n))
+        return ZVU_RAM_FIRMWARE;
+    unsigned modulos = zvu_ler_modulos(buf, ler(ARQ_MODULOS, buf, sizeof(buf)));
+    if (!(modulos & ZVU_MOD_DUPLA) || modulos & (ZVU_MOD_EXPOSICAO | ZVU_MOD_TRAVA_AWB | ZVU_MOD_MFNR))
+        return ZVU_RAM_MODULOS;
+    liberar_video(modulos);
+    return zvu_dupla_tentar() == 1 ? ZVU_RAM_PRONTO : ZVU_RAM_DIFERENTE;
+}
+#else
 
 static int gravar_estado(int contador, char letra)
 {
@@ -94,10 +121,10 @@ __attribute__((visibility("default"))) void zvu_inicio(void)
     /* Sem o vigia a partida nunca seria confirmada; então nenhum módulo liga. */
     if (zvu_criar_thread(pilha + sizeof(pilha), zvu_vigia) > 0 && modulos) {
         zvu_exposicao_iniciar(modulos);
-        zvu_video_liberado = (modulos & ZVU_MOD_VIDEO ? 1u << ZVU_VIDEO_HD : 0) |
-                             (modulos & ZVU_MOD_VIDEO_4K ? 1u << ZVU_VIDEO_4K : 0);
+        liberar_video(modulos);
         if (modulos & ZVU_MOD_DUPLA)
             zvu_dupla_iniciar();
     }
     zvu_sys(S_SIGPROCMASK, 2, P(antes), 0, 8);
 }
+#endif

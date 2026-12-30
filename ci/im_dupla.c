@@ -4,7 +4,7 @@
  * câmera e depois um salto para funções daqui. Não contém outro código da Sony.
  * O motor também é falso: o verdadeiro é testado em testes/dupla.
  *
- * Uso: im.elf normal | bytes | raw | t (devolução falha) | s (sem mensagens)
+ * Uso: im.elf MODO [ram], com MODO: normal | bytes | raw | t (devolução falha) | s (sem mensagens)
  *            | g (muda e grava as escolhas) | j (só mostra as lembradas)
  *            | v (4:2:2) | w (4:2:2, um byte diferente) | x (4:2:2, falha no meio)
  */
@@ -333,12 +333,37 @@ static Item *item(int l)
 }
 static int ok(Item *i) { return ((int (*)(void *, Item *))(VIEW + 0x86292d))(menu, i); }
 
+/* Outras threads trabalhando, como na câmera: têm de continuar vivas depois. */
+static volatile u32 voltas[3];
+static int trabalhar(void *p)
+{
+    for (volatile u32 *v = p;; usleep(500))
+        for (int i = 0; i < 1000; i++) ++*v;
+    return 0;
+}
+static void esperar_carregador(void)
+{
+    static u8 outras[3][16384] __attribute__((aligned(16)));
+    int fd, bem = 0;
+    for (int i = 0; i < 3; i++) clone(trabalhar, outras[i] + 16384, 0x50f00, (void *)&voltas[i]);
+    printf("pronta\n");
+    fflush(0);
+    while ((fd = open("/tmp/espera", 0)) >= 0) { close(fd); usleep(20000); }
+    u32 antes[3] = { voltas[0], voltas[1], voltas[2] };
+    sleep(1);
+    for (int i = 0; i < 3; i++) bem += voltas[i] != antes[i];
+    printf("threads=%d ", bem);
+}
+
 __attribute__((used, noreturn)) void principal(long *sp)
 {
     char m = sp[0] > 1 ? ((char **)(sp + 1))[1][0] : 'n';
     nao_devolve = m == 't';
     montar(m == 'b', m == 's');
-    sleep(2);
+    if (sp[0] > 2) /* só na RAM: o carregador entra com o programa já ligado */
+        esperar_carregador();
+    else
+        sleep(2);
     formato = m == 'r';
 
     for (u32 i = 0; i < 72; i++) tabela[i] = (void *)f_zero;

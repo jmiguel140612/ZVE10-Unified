@@ -33,6 +33,7 @@ def main(argv: list[str] | None = None) -> int:
     s.add_parser("projetos", help="compara os projetos originais entre si")
     b = s.add_parser("binario", help="checa a estrutura do binário do núcleo")
     b.add_argument("arquivo", type=Path)
+    b.add_argument("--ram", action="store_true", help="versão posta na câmera já ligada")
     k = s.add_parser("backup", help="confere um backup da câmera já salvo no PC")
     k.add_argument("pasta", type=Path)
     k.add_argument("--relatorio", action="store_true",
@@ -51,7 +52,7 @@ def main(argv: list[str] | None = None) -> int:
     args = p.parse_args(argv)
     try:
         if args.cmd == "binario":
-            problemas = checar(args.arquivo.read_bytes())
+            problemas = checar(args.arquivo.read_bytes(), ram=args.ram)
             for x in problemas:
                 print(f"RECUSADO: {x}")
             if not problemas:

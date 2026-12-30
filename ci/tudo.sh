@@ -13,6 +13,11 @@ echo "== estrutura"; arm-linux-gnueabi-readelf -rW /tmp/a/*.o | grep -E 'R_ARM_(
 arm-linux-gnueabi-readelf -hlWd --dyn-syms /tmp/a/libzvu.so
 echo "== modulo de dupla exposicao"; bash ci/modulo.sh /tmp/k1; bash ci/modulo.sh /tmp/k2; cmp /tmp/k1/zvu_dupla.ko /tmp/k2/zvu_dupla.ko
 ZVU_TESTE=1 ci/construir.sh /tmp/t
-echo "== carga com glibc 2.11"; ci/carregar.sh /tmp/a/libzvu.so /tmp/t/libzvu.so /tmp/k1/zvu_dupla.ko
-cp /tmp/a/libzvu.so "$S/"
-(cd "$S" && sha256sum libzvu.so && wc -c libzvu.so)
+echo "== so na RAM"; ZVU_RAM=1 ci/construir.sh /tmp/r1; ZVU_RAM=1 /tmp/copia/ci/construir.sh /tmp/r2
+cmp /tmp/r1/libzvu_ram.so /tmp/r2/libzvu_ram.so; cmp /tmp/r1/entrar /tmp/r2/entrar
+python3 -m zvu_check binario --ram /tmp/r1/libzvu_ram.so
+ZVU_RAM=1 ZVU_TESTE=1 ci/construir.sh /tmp/rt
+echo "== carga com glibc 2.11"; GUARDAR_RAIZ=/tmp/raiz ci/carregar.sh /tmp/a/libzvu.so /tmp/t/libzvu.so /tmp/k1/zvu_dupla.ko
+echo "== entrada so na RAM, com kernel ARM"; ci/ram.sh /tmp/raiz /tmp/rt/libzvu_ram.so /tmp/rt/entrar
+cp /tmp/a/libzvu.so /tmp/r1/libzvu_ram.so /tmp/r1/entrar "$S/"
+(cd "$S" && sha256sum * && wc -c *)

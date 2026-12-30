@@ -15,7 +15,7 @@
 
 typedef uint32_t u32;
 
-#define ARQ_AJUSTES "/setting/zvu/ajustes"
+#define ARQ_AJUSTES ZVU_PASTA "ajustes"
 enum { S_READ = 3, S_WRITE, S_OPEN, S_CLOSE, S_FSYNC = 118, S_NANOSLEEP = 162 };
 enum { O_WRONLY = 1, O_NOFOLLOW = 0100000, O_CLOEXEC = 02000000 };
 enum { N = 5, TAM = 6 };

@@ -64,4 +64,16 @@ zvu_criar_thread:
     udf #0
     .size zvu_criar_thread, . - zvu_criar_thread
 
+#ifdef ZVU_RAM
+/* Entrada usada por ram/entrar.c, que espera a parada e lê a resposta em r0. */
+    .global zvu_ram_porta
+    .hidden zvu_ram_entrar
+    .type zvu_ram_porta, %function
+zvu_ram_porta:
+    bl zvu_ram_entrar
+    .inst 0xe7f001f0
+    b .
+    .size zvu_ram_porta, . - zvu_ram_porta
+#endif
+
     .section .note.GNU-stack, "", %progbits

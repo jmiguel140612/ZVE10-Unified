@@ -29,8 +29,9 @@ Limites:
 
 - **Não é risco zero.** O acesso por USB no 2.03 grava arquivos pequenos e temporários em `/tmp`, na memória interna. Código errado na RAM ainda pode travar a câmera ou estragar uma gravação em andamento.
 - Precisa do computador e do cabo a cada vez que a câmera for ligada.
-- **Falta saber na câmera:** se, no 2.03, ela volta a fotografar depois do modo de serviço sem tirar a bateria. O roteiro do zv-e10-toolkit manda tirá-la, o que apagaria tudo. Se não voltar, este caminho não serve.
-- **Falta fazer:** o programa do computador que envia os arquivos para `/tmp_bt` e chama o carregador. Depende da resposta acima.
+- **Visto na câmera em 29/12/2026, uma vez:** no 2.03, depois de fechar o modo de serviço e tirar o cabo, sem desligar, a imagem da lente voltou. É relato do dono; não foi testado tirar foto nem gravar nesse estado. O caminho parece viável.
+- **Falta saber na câmera:** se os arquivos em `/tmp_bt` e o programa `im.elf` continuam os mesmos depois de fechar o modo de serviço.
+- **Falta fazer:** o programa do computador que envia os arquivos para `/tmp_bt` e chama o carregador. 
 - **Falta do backup:** as impressões das bibliotecas da câmera. Sem elas o núcleo recusa entrar.
 - O teste usa o kernel 6.1 da Debian, num processador emulado. O da câmera é o 3.0.27.
 

@@ -60,7 +60,7 @@ Um pacote modular de funções novas para a **Sony ZV-E10 de primeira geração,
 | Aba "ZVE10 Unified" no menu da câmera, que lembra as escolhas ao desligar | **Integrada** | Custom LUT |
 | Desligar após 3 partidas com falha | **Integrada** | nosso núcleo |
 | Conferir firmware e bytes antes de agir | **Integrada** | nosso núcleo |
-| Carregar só na RAM: some ao tirar a energia | **Integrada**, é o caminho escolhido ([detalhes](04-instalacao.md)). Testada num Linux ARM emulado. Falta saber se a câmera volta a fotografar depois do modo de serviço | nosso núcleo, ideia de [zv-e10-re](https://github.com/qn06142/zv-e10-re) |
+| Carregar só na RAM: some ao tirar a energia | **Integrada**, é o caminho escolhido ([detalhes](04-instalacao.md)). Testada num Linux ARM emulado. Na câmera, a imagem da lente voltou depois do modo de serviço sem desligar; o núcleo ainda não foi carregado nela | nosso núcleo, ideia de [zv-e10-re](https://github.com/qn06142/zv-e10-re) |
 | Instalar e remover com volta automática | Só na câmera simulada ([detalhes](04-instalacao.md)) | nosso núcleo |
 | Toque nos menus e na reprodução | Na fila | Custom LUT, Plugin |
 | Funções novas na alavanca de zoom | Na fila | Custom LUT, Plugin |

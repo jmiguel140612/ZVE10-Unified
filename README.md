@@ -1,6 +1,6 @@
 # ZVE10 Unified
 
-Um pacote modular de funções novas para a **Sony ZV-E10 de primeira geração, firmware 2.03**, reunindo os melhores projetos da comunidade. O firmware da Sony continua na câmera; o nosso código carrega por cima dele na partida e pode ser removido.
+Um pacote modular de funções novas para a **Sony ZV-E10 de primeira geração, firmware 2.03**, reunindo os melhores projetos da comunidade. O firmware da Sony continua na câmera. O nosso código entra por USB, só na RAM, com a câmera já ligada, e some ao tirar a energia.
 
 > **Ainda não instale nada daqui na câmera.** Nada foi testado por nós em câmera real, nem o núcleo nem os módulos.
 
@@ -60,6 +60,7 @@ Um pacote modular de funções novas para a **Sony ZV-E10 de primeira geração,
 | Aba "ZVE10 Unified" no menu da câmera, que lembra as escolhas ao desligar | **Integrada** | Custom LUT |
 | Desligar após 3 partidas com falha | **Integrada** | nosso núcleo |
 | Conferir firmware e bytes antes de agir | **Integrada** | nosso núcleo |
+| Carregar só na RAM: some ao tirar a energia | **Integrada**, é o caminho escolhido ([detalhes](04-instalacao.md)). Testada num Linux ARM emulado. Falta saber se a câmera volta a fotografar depois do modo de serviço | nosso núcleo, ideia de [zv-e10-re](https://github.com/qn06142/zv-e10-re) |
 | Instalar e remover com volta automática | Só na câmera simulada ([detalhes](04-instalacao.md)) | nosso núcleo |
 | Toque nos menus e na reprodução | Na fila | Custom LUT, Plugin |
 | Funções novas na alavanca de zoom | Na fila | Custom LUT, Plugin |
@@ -77,11 +78,12 @@ A regra do projeto é o menor risco possível de inutilizar a câmera. Nenhum ri
 
 | Nível | O que entra | Pior caso esperado |
 | --- | --- | --- |
-| 1 | Núcleo vazio, só contando partidas | Falha no carregamento: apagar por USB ou, se a câmera não ligar, Pico |
-| 2 | Menus de exposição, trava, molduras e temperatura | Travamento; o módulo pode ser desligado |
+| 1 | `entrar conferir`: só lê, pela RAM | Nada é alterado no programa da câmera |
+| 2 | Aba, trava, molduras e temperatura, pela RAM | Travamento; tirar a bateria desfaz |
 | 3 | Dupla exposição de 24 MP, que usa um módulo do kernel | Reinício da câmera e perda da foto |
 | 4 | Vídeo 4K 4:2:2: só tabelas | Vídeo estragado ou travamento; trava própria |
 | 5 | Vídeo HD 4:2:2: troca código do processador de imagem | O mesmo, com chance maior; trava própria |
+| Depois | Instalação permanente, só para os menus de exposição | Câmera que não liga: Pico |
 | Nunca | Trocar o sistema, a partida rápida ou as áreas `boot` | Câmera que não liga |
 
 Só se passa ao nível seguinte depois de o anterior funcionar na câmera. Uma função que falha volta a ficar bloqueada.
@@ -106,13 +108,13 @@ Escolhida para esporte, retrato, vídeo e marketing:
 | 1 | Base de compilação, com testes offline | pronta |
 | 2 | Backup completo da câmera | roteiro e conferidor prontos; backup a fazer |
 | 3 | Recuperação por Pico testada | roteiro pronto; teste a fazer |
-| 4 | Núcleo vazio na câmera | a fazer |
+| 4 | Carregar só na RAM, na câmera | pronto em emulação; câmera a fazer |
 | 5 | Um módulo por vez | menus de exposição e motor de dupla exposição testados no computador; câmera a fazer |
 
 - [01-auditoria-e-arquitetura.md](01-auditoria-e-arquitetura.md): análise dos projetos, riscos e arquitetura.
 - [02-backup-e-recuperacao.md](02-backup-e-recuperacao.md): como salvar a câmera antes e recuperá-la depois.
 - [03-fusao.md](03-fusao.md): o que foi integrado de cada projeto e a comparação das duplas exposições.
-- [04-instalacao.md](04-instalacao.md): como o núcleo entrará na partida e o que a simulação mostrou.
+- [04-instalacao.md](04-instalacao.md): como o núcleo entra só na RAM, e o caminho permanente guardado para depois.
 
 ## Usar o verificador
 
@@ -148,7 +150,8 @@ A compilação ocorre só no GitHub Actions, com compilador e pacotes de versão
 4. carga real pela glibc 2.11.3 ARM em emulação, incluindo falhas simuladas;
 5. os módulos contra uma imitação do menu, incluindo o recuo diante de bytes diferentes;
 6. o motor de dupla exposição contra um hardware falso, com defeito em cada chamada;
-7. a aba do menu e o botão da lixeira numa câmera imitada.
+7. a aba do menu e o botão da lixeira numa câmera imitada;
+8. a entrada só na RAM, com essa câmera já ligada, dentro de um Linux ARM completo emulado.
 
 **Limite conhecido:** desligar a câmera antes de 20 segundos, três vezes seguidas, também faz o núcleo parar. Ele não distingue isso de travamento. O efeito é só ficar inativo até o estado ser refeito.
 
@@ -160,7 +163,7 @@ A compilação ocorre só no GitHub Actions, com compilador e pacotes de versão
 - `mapa/`: firmwares, partições e endereços citados por mais de um projeto.
 - `ferramentas/`: dupla exposição e gerador do mapa.
 - `terceiros/`: código de outros autores, sem alterações.
-- `nucleo/` e `ci/`: o núcleo e os scripts que o compilam e testam.
+- `nucleo/`, `ram/` e `ci/`: o núcleo, o carregador só na RAM e os scripts que os compilam e testam.
 - `zvu_check/` e `testes/`: o verificador e seus testes.
 
 Níveis: **A** relatado em câmera sem falha básica em aberto; **B** funciona, com ressalvas; **C** só offline; **D** teórico.

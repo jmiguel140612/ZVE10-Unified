@@ -2,17 +2,39 @@
 
 **Ainda não existe instalador para a câmera real.** O que existe é a sequência em `zvu_check/instalar.py`, testada só numa câmera simulada em memória. Ligá-la ao USB é decisão da etapa 4, depois do backup e do Fastboot provados.
 
-## Alternativa em estudo: carregar só na RAM
+## Caminho escolhido: carregar só na RAM
 
-Em vez de mudar a partida, o computador envia a biblioteca por USB para `/tmp_bt`, que fica na RAM, e a encaixa no programa da câmera já ligado. Tirar a energia apaga tudo.
+Em vez de mudar a partida, o computador envia os arquivos por USB para `/tmp_bt`, que fica na RAM, e `ram/entrar.c` os encaixa no programa da câmera já ligado. Tirar a energia apaga tudo. A partida nunca é alterada, então `dmode`, `preload` e `kemco.txt` ficam de fábrica.
 
-- **Prova:** o [zv-e10-re](https://github.com/qn06142/zv-e10-re) (`mods/mlv2/deploy_zve10_ram.py`) relata isso funcionando numa ZV-E10 real, versão interna `30110_05`. O 2.03 desta câmera é `30110_06`.
-- **Vantagem:** não toca em `dmode`, `preload` nem `kemco.txt`. O ponto sem saída por falta de energia, descrito abaixo, deixa de existir.
-- **Custo:** precisa do computador e do cabo a cada vez que a câmera for ligada.
-- **Não é risco zero:** o acesso por USB no 2.03 grava arquivos pequenos e temporários em `/tmp`, na memória interna. Código errado na RAM ainda pode travar a câmera ou estragar uma gravação em andamento.
-- **Falta resolver:** o nosso núcleo ainda não sabe entrar num programa já ligado; não sabemos se, no 2.03, a câmera volta a fotografar depois do modo de serviço sem tirar a bateria. O roteiro do zv-e10-toolkit manda tirá-la, o que apagaria tudo.
+**Situação: testado só em emulação. Nunca rodou numa câmera.**
 
-Se funcionar, os testes de cada módulo devem começar por aqui.
+O que o carregador faz:
+
+1. Confere o firmware 2.03 e a biblioteca, e acha o único processo `im.elf`. O comando `entrar conferir` para aqui e não altera nada.
+2. Congela todas as threads da câmera. Se alguma estiver dentro do código que vai mudar, solta e tenta de novo, até 40 vezes.
+3. Pede memória nova, copia o núcleo e lê de volta para comparar.
+4. Executa a instalação, que confere os bytes da câmera antes de trocar qualquer um.
+5. Devolve os registradores e solta a câmera.
+
+Nada é gravado em `/setting`. O conferidor recusa a biblioteca da RAM se ela citar essa pasta (`zvu_check binario --ram`).
+
+| Função | Só na RAM |
+| --- | --- |
+| Dupla exposição, aba, trava de exposição, molduras, temperatura | Sim |
+| Vídeo 4:2:2 em HD e 4K, com a trava de cada um | Sim |
+| Menus de exposição, trava do balanço de branco, MFNR | Não: a câmera só monta esses menus ao ligar |
+| Lembrar as escolhas da aba | Não: não grava nada |
+
+Limites:
+
+- **Não é risco zero.** O acesso por USB no 2.03 grava arquivos pequenos e temporários em `/tmp`, na memória interna. Código errado na RAM ainda pode travar a câmera ou estragar uma gravação em andamento.
+- Precisa do computador e do cabo a cada vez que a câmera for ligada.
+- **Falta saber na câmera:** se, no 2.03, ela volta a fotografar depois do modo de serviço sem tirar a bateria. O roteiro do zv-e10-toolkit manda tirá-la, o que apagaria tudo. Se não voltar, este caminho não serve.
+- O teste usa o kernel 6.1 da Debian, num processador emulado. O da câmera é o 3.0.27.
+
+O [zv-e10-re](https://github.com/qn06142/zv-e10-re) (`mods/mlv2/deploy_zve10_ram.py`) relata o mesmo método funcionando numa ZV-E10 real, versão interna `30110_05`. O 2.03 é `30110_06`.
+
+O restante deste documento descreve o caminho permanente, que fica guardado e não deve ser usado antes de cada módulo funcionar pela RAM.
 
 ## Como o núcleo entra na partida
 

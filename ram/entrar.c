@@ -400,7 +400,8 @@ static int copiar_para(u32 base)
                 anotar("comparacao", s[2] + 4 * k);
                 return 0;
             }
-        if (pedir(S_MPROTECT, base + s[2], (s[5] + 0xfff) & ~0xfffu, s[6] & 1 ? 5 : s[6] & 2 ? 3 : 1, 0, 0, 0) != 0) {
+        u32 pagina = s[2] & ~0xfffu; /* o segmento pode começar no meio dela */
+        if (pedir(S_MPROTECT, base + pagina, (s[2] + s[5] - pagina + 0xfff) & ~0xfffu, s[6] & 1 ? 5 : s[6] & 2 ? 3 : 1, 0, 0, 0) != 0) {
             anotar("permissao", s[2]);
             return 0;
         }

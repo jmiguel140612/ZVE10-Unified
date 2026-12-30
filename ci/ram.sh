@@ -17,6 +17,7 @@ cp "$LIB" "$Z/libzvu_ram.so"; cp "$ENTRAR" "$Z/entrar"
 cat > "$G/init" <<'I'
 #!/bin/busybox sh
 B=/bin/busybox
+ulimit -n 65536 # a foto imitada usa o descritor 0x7e60, acima do limite padrão de 1024
 $B mkdir -p /proc; $B mount -t proc proc /proc; $B mount -t proc proc /raiz/proc
 Z=/raiz/tmp_bt/zvu
 entrar() { x=$($B chroot /raiz /tmp_bt/zvu/entrar $2); r=$?; echo "E$1 $(echo "$x" | $B tr '\n' ' ')rc=$r"; }

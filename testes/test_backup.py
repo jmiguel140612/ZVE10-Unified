@@ -104,6 +104,35 @@ class Backup(unittest.TestCase):
         (self.pasta / "nflashaB1.read2.bin").unlink()
         self.exige("faltam arquivos")
 
+    def test_duas_sessoes(self):
+        d = tempfile.TemporaryDirectory()
+        self.addCleanup(d.cleanup)
+        outra = Path(d.name)
+        for a in AREAS:
+            (self.pasta / f"{a}.read2.bin").unlink()
+        self.somar()
+
+        def preparar(completa=True, pos=None):
+            b = bytearray(self.dados["nflasha"])
+            if pos is not None:
+                b[pos] ^= 1
+            (outra / "nflasha.read1.bin").write_bytes(b)
+            (outra / "manifest.json").write_text(json.dumps({"completed": False, "reads": [
+                {"file": "nflasha.read1.bin", "complete": completa,
+                 "sha256": hashlib.sha256(b).hexdigest()}]}), encoding="utf-8")
+            return conferir(self.pasta, PS, outra)
+
+        l = preparar()
+        self.assertEqual((l.problemas, len(l.avisos)), ([], 1))
+        self.assertTrue(preparar(pos=5000).aprovado)      # /setting
+        self.assertFalse(preparar(pos=21000).aprovado)    # raiz
+        self.assertFalse(preparar(completa=False).aprovado)
+        preparar()
+        (outra / "nflasha.read1.bin").write_bytes(bytes(TOTAL))
+        self.assertTrue(any("corrompido" in x for x in conferir(self.pasta, PS, outra).problemas))
+        self.assertFalse(conferir(self.pasta, PS, self.pasta).aprovado)
+        self.assertFalse(conferir(self.pasta, PS).aprovado)
+
     def test_mapa_real(self):
         ps = ler_particoes()
         self.assertEqual(len(ps), 16)

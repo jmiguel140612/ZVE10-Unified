@@ -36,6 +36,8 @@ def main(argv: list[str] | None = None) -> int:
     b.add_argument("--ram", action="store_true", help="versão posta na câmera já ligada")
     k = s.add_parser("backup", help="confere um backup da câmera já salvo no PC")
     k.add_argument("pasta", type=Path)
+    k.add_argument("--outra", type=Path,
+                   help="sessão anterior que caiu no meio, usada como segunda leitura da nflasha")
     k.add_argument("--relatorio", action="store_true",
                    help="grava offline-verification.json na pasta, para a restauração")
     lib = s.add_parser("bibliotecas", help="confere no backup se os módulos servem para esta câmera")
@@ -59,7 +61,7 @@ def main(argv: list[str] | None = None) -> int:
                 print("Estrutura aceita. Isso não prova que o binário é seguro na câmera.")
             return 1 if problemas else 0
         if args.cmd == "backup":
-            laudo = conferir(args.pasta)
+            laudo = conferir(args.pasta, outra=args.outra)
             for x in laudo.avisos:
                 print(f"AVISO    {x}")
             for x in laudo.problemas:

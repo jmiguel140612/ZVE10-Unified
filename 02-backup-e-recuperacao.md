@@ -4,7 +4,7 @@ Data: 29/12/2026. Alvo: ZV-E10 de primeira geração, firmware 2.03, NTSC, sem p
 
 **Plano: usar o Mac nas etapas 2 e 3.** O autor validou o Fastboot em macOS, e no Mac o backup dispensa a troca de driver. O PC fica com a segunda cópia. O modelo M5 não aparece nos relatos que li.
 
-**Nada deste roteiro foi executado por nós.** Ele vem da leitura do [zv-e10-toolkit](https://github.com/dino2048/zv-e10-toolkit) (commit `695365a`) e dos relatos nas issues. Cada parte que toca na câmera precisa de autorização própria.
+**Só a leitura do backup (etapa 2) foi iniciada na câmera; o resto deste roteiro não foi executado por nós.** Ele vem da leitura do [zv-e10-toolkit](https://github.com/dino2048/zv-e10-toolkit) (commit `695365a`) e dos relatos nas issues. Cada parte que toca na câmera precisa de autorização própria.
 
 ## 1. Dá para recuperar a câmera?
 
@@ -106,6 +106,21 @@ python -m zvu_check backup "CAMINHO_DO_BACKUP" --relatorio
 ```
 
 O conferidor recalcula as somas, compara as duas leituras por partição e reprova qualquer diferença fora de `/setting`, `/tmp`, `/etc` e `/log`. Com `--relatorio`, gera o `offline-verification.json` pedido pela restauração. O formato foi conferido lendo o código do toolkit; ainda não foi testado com ele.
+
+### Se a conexão cair no meio
+
+Aconteceu na primeira tentativa, em 29/12/2026: a leitura 1 da `nflasha` terminou, e o USB caiu aos 27% da leitura 2. Causa não identificada. O que foi feito:
+
+1. desligar a câmera, tirar o cabo e a bateria por 10 segundos;
+2. `sudo .venv/bin/python -B host/zve10_loader_workspace.py inspect --firmware 2.03`, que mostrou os três arquivos temporários ainda na câmera;
+3. o mesmo comando com `reset --confirm-cold-boot`, que os apagou (`reset-ok`), e religar de novo sem bateria por 10 segundos;
+4. nova sessão, com uma leitura só (`"passes":1`), usada junto com a leitura 1 da sessão que caiu:
+
+```sh
+python3 -m zvu_check backup "PASTA_NOVA" --outra "PASTA_QUE_CAIU" --relatorio
+```
+
+Nesse caso `nflashaB0` e `nflashaB1` ficam com uma leitura só. O toolkit confere cada bloco com a câmera durante a cópia.
 
 Depois copie a pasta para outro disco e rode o conferidor também na cópia.
 

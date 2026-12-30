@@ -79,8 +79,8 @@ def _comparar(a, b, inicio: int, tamanho: int) -> tuple[str, str, int, bool]:
     return ha.hexdigest(), hb.hexdigest(), difs, vazio
 
 
-def _somas(pasta: Path, laudo: Laudo) -> None:
-    esperados = {f"{a}.read{n}.bin" for a in AREAS for n in (1, 2)}
+def _somas(pasta: Path, laudo: Laudo, leituras: tuple[int, ...] = (1, 2)) -> None:
+    esperados = {f"{a}.read{n}.bin" for a in AREAS for n in leituras}
     arq = pasta / "SHA256SUMS"
     if not arq.is_file():
         laudo.problemas.append("falta SHA256SUMS")
@@ -96,7 +96,22 @@ def _somas(pasta: Path, laudo: Laudo) -> None:
             laudo.problemas.append(f"{nome} está corrompido: soma não confere")
 
 
-def conferir(pasta: Path, particoes: list[Particao] | None = None) -> Laudo:
+def _soma_da_outra(outra: Path, laudo: Laudo) -> None:
+    """Sessão que caiu no meio: vale só a leitura da nflasha que o manifesto marca como completa."""
+    try:
+        leituras = json.loads((outra / "manifest.json").read_text(encoding="utf-8-sig"))["reads"]
+        soma = next(x["sha256"] for x in leituras
+                    if x["file"] == "nflasha.read1.bin" and x["complete"] is True)
+    except (OSError, ValueError, KeyError, TypeError, StopIteration):
+        laudo.problemas.append("outra pasta: o manifesto não marca a leitura da nflasha como completa")
+        return
+    if _sha256(outra / "nflasha.read1.bin") != soma:
+        laudo.problemas.append("outra pasta: nflasha.read1.bin está corrompido: soma não confere")
+
+
+def conferir(pasta: Path, particoes: list[Particao] | None = None, outra: Path | None = None) -> Laudo:
+    """Com `outra`, a segunda leitura da nflasha vem de uma sessão anterior, e as
+    áreas de partida têm uma leitura só."""
     ps = ler_particoes() if particoes is None else particoes
     laudo = Laudo()
     try:
@@ -107,7 +122,13 @@ def conferir(pasta: Path, particoes: list[Particao] | None = None) -> Laudo:
         laudo.problemas.append("manifest.json ausente ou ilegível")
 
     arqs = {(a, n): pasta / f"{a}.read{n}.bin" for a in AREAS for n in (1, 2)}
-    faltam = [p.name for p in arqs.values() if not p.is_file()]
+    if outra is not None:
+        if outra.resolve() == pasta.resolve():
+            laudo.problemas.append("as duas pastas são a mesma")
+            return laudo
+        arqs = {(a, n): pasta / f"{a}.read1.bin" for a in AREAS for n in (1, 2)}
+        arqs["nflasha", 2] = outra / "nflasha.read1.bin"
+    faltam = sorted({p.name for p in arqs.values() if not p.is_file()})
     if faltam:
         laudo.problemas.append("faltam arquivos: " + ", ".join(faltam))
         return laudo
@@ -121,7 +142,10 @@ def conferir(pasta: Path, particoes: list[Particao] | None = None) -> Laudo:
         laudo.problemas.append(f"nflasha tem {total} bytes; as partições vão até {fim}")
     if laudo.problemas:
         return laudo
-    _somas(pasta, laudo)
+    _somas(pasta, laudo, (1, 2) if outra is None else (1,))
+    if outra is not None:
+        _soma_da_outra(outra, laudo)
+        laudo.avisos.append("nflashaB0 e nflashaB1: uma leitura só, sem comparação")
 
     for a in AREAS[1:]:
         with arqs[a, 1].open("rb") as x, arqs[a, 2].open("rb") as y:

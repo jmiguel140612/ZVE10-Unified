@@ -4,7 +4,7 @@
 
 ## Caminho escolhido: carregar só na RAM
 
-Em vez de mudar a partida, o computador envia os arquivos por USB para `/tmp_bt`, que fica na RAM, e `ram/entrar.c` os encaixa no programa da câmera já ligado. Tirar a energia apaga tudo. A partida nunca é alterada, então `dmode`, `preload` e `kemco.txt` ficam de fábrica.
+Em vez de mudar a partida, o computador enviará os arquivos por USB para `/tmp_bt`, que fica na RAM, e `ram/entrar.c` os encaixa no programa da câmera já ligado. Tirar a energia apaga tudo. A partida nunca é alterada, então `dmode`, `preload` e `kemco.txt` ficam de fábrica.
 
 **Situação: testado só em emulação. Nunca rodou numa câmera.**
 
@@ -30,6 +30,8 @@ Limites:
 - **Não é risco zero.** O acesso por USB no 2.03 grava arquivos pequenos e temporários em `/tmp`, na memória interna. Código errado na RAM ainda pode travar a câmera ou estragar uma gravação em andamento.
 - Precisa do computador e do cabo a cada vez que a câmera for ligada.
 - **Falta saber na câmera:** se, no 2.03, ela volta a fotografar depois do modo de serviço sem tirar a bateria. O roteiro do zv-e10-toolkit manda tirá-la, o que apagaria tudo. Se não voltar, este caminho não serve.
+- **Falta fazer:** o programa do computador que envia os arquivos para `/tmp_bt` e chama o carregador. Depende da resposta acima.
+- **Falta do backup:** as impressões das bibliotecas da câmera. Sem elas o núcleo recusa entrar.
 - O teste usa o kernel 6.1 da Debian, num processador emulado. O da câmera é o 3.0.27.
 
 O [zv-e10-re](https://github.com/qn06142/zv-e10-re) (`mods/mlv2/deploy_zve10_ram.py`) relata o mesmo método funcionando numa ZV-E10 real, versão interna `30110_05`. O 2.03 é `30110_06`.

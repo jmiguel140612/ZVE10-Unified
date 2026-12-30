@@ -19,7 +19,7 @@ O motor só é carregado na primeira vez que você liga a função, nunca na par
 
 | Falta | Depende de |
 | --- | --- |
-| Impressões das 25 funções internas e de 24 pontos do menu | backup da câmera: `python -m zvu_check impressoes PASTA` |
+| Impressões das 25 funções internas e de 25 pontos do menu | backup da câmera: `python -m zvu_check impressoes PASTA` |
 | Programa do misturador (17.284 bytes) | é código da Sony, por isso não está aqui; vem do projeto original |
 | Teste real | etapas 2 a 4 |
 

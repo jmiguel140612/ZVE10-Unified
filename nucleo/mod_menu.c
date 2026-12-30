@@ -34,7 +34,8 @@ enum { MENU_RAIZ = 0x186ac, MENU_TITULO = 0x5470, MENU_LINHA = 0x9350, LINHA_PAS
        LINHA_NOME = 0x7c8, LINHA_VALOR = 0xb60 };
 enum { RES_PERSONALIZADO = 0x0204e0de, RES_DESLIGADO = 0x0204e970 };
 
-enum { L_DUPLA, L_MODO, L_CONTINUA, L_TRAVA, L_MOLDURA, L_TEMP, N_LINHAS };
+enum { L_DUPLA, L_MODO, L_CONTINUA, L_TRAVA, L_MOLDURA, L_TEMP, L_422, N_LINHAS };
+enum { POR_PAGINA = 6, N_PAGINAS = (N_LINHAS + POR_PAGINA - 1) / POR_PAGINA };
 
 /* Ocultas também aqui: senão o endereço viria de uma tabela do carregador. */
 #pragma GCC visibility push(hidden)
@@ -45,14 +46,15 @@ __attribute__((visibility("hidden"))) u32 zvu_volta_raiz, zvu_volta_raiz_nula, z
 
 #define N_VT 72
 static void *vt[N_VT];
-static Item aba, pagina, linhas[N_LINHAS], opcao;
-static Item *da_aba[1], *da_pagina[N_LINHAS], *da_linha[2], *da_raiz[7];
+static Item aba, paginas[N_PAGINAS], linhas[N_LINHAS], opcao;
+static Item *da_aba[N_PAGINAS], *da_pagina[N_LINHAS], *da_linha[2], *da_raiz[7];
 static Item *aba6;
-static int resultado = ZVU_DUPLA_OK, trava_falhou, temp_falhou;
+static int resultado = ZVU_DUPLA_OK, trava_falhou, temp_falhou, video = ZVU_VIDEO_OK;
 
 static int zero(void) { return 0; }
 static int um(void) { return 1; }
-static int nosso(const Item *i) { return i == &aba || i == &pagina || i == &opcao || (i >= linhas && i < linhas + N_LINHAS); }
+static int estrutura(const Item *i) { return i == &aba || (i >= paginas && i < paginas + N_PAGINAS); }
+static int nosso(const Item *i) { return estrutura(i) || i == &opcao || (i >= linhas && i < linhas + N_LINHAS); }
 
 static int contar(Item *i, i32 *n) { *n = i->n_filhos; return 1; }
 static int filho(Item *i, i32 k, Item **saida)
@@ -75,7 +77,7 @@ static int prop_int(Item *i, i32 p, i32 *saida)
         *saida = i >= linhas && i < linhas + N_LINHAS ? 2 : 0;
         return 1;
     }
-    if (p == 12 && i != &aba && i != &pagina) {
+    if (p == 12 && !estrutura(i)) {
         *saida = 0;
         return 1;
     }
@@ -89,7 +91,7 @@ static int prop_recurso(Item *i, i32 p, u32 *saida)
     /* Ícone da aba: o mesmo da sexta, de configurações. */
     if (i == &aba && p >= 29 && p <= 31)
         return ((int (*)(Item *, i32, u32 *))aba6->vtable[32])(aba6, p, saida);
-    if (p == 0 || (p == 2 && i != &aba && i != &pagina)) {
+    if (p == 0 || (p == 2 && !estrutura(i))) {
         *saida = i == &opcao ? RES_DESLIGADO : RES_PERSONALIZADO;
         return 1;
     }
@@ -100,7 +102,7 @@ static int prop_recurso(Item *i, i32 p, u32 *saida)
 static void *selecionar_original;
 static int selecionar(Item *i)
 {
-    if (i == &aba || i == &pagina)
+    if (estrutura(i))
         return ((int (*)(Item *))selecionar_original)(i);
     return 1;
 }
@@ -152,13 +154,17 @@ static void montar(Item *raiz)
     vt[47] = (void *)por_indice;
     vt[48] = (void *)por_serie;
 
-    item(&aba, da_aba, 1, raiz, 2, 7, 1);
-    item(&pagina, da_pagina, N_LINHAS, &aba, 3, 1, 1);
+    item(&aba, da_aba, N_PAGINAS, raiz, 2, 7, 1);
+    for (u32 p = 0; p < N_PAGINAS; p++) {
+        u32 resto = N_LINHAS - p * POR_PAGINA;
+        item(&paginas[p], da_pagina + p * POR_PAGINA, (i32)(resto > POR_PAGINA ? POR_PAGINA : resto), &aba, 3, p + 1, 1);
+        da_aba[p] = &paginas[p];
+    }
     item(&opcao, 0, 0, &linhas[0], 5, 1, 2);
-    da_aba[0] = &pagina;
     da_linha[0] = da_linha[1] = &opcao;
     for (u32 i = 0; i < N_LINHAS; i++) {
-        item(&linhas[i], da_linha, 2, &pagina, 4, i + 1, 1);
+        u32 p = i / POR_PAGINA;
+        item(&linhas[i], da_linha, 2, &paginas[p], 4, i - p * POR_PAGINA + 1, 1);
         da_pagina[i] = &linhas[i];
     }
 }
@@ -205,6 +211,12 @@ static const char *valor(int linha)
     static const char molduras[5][20] = { "Não", "9:16 Reels", "4:5 Retrato", "1:1 Quadrado", "2.39:1 Cinema" };
     if (linha == L_MOLDURA)
         return molduras[zvu_tela_moldura];
+    static const char erros[][20] = {
+        [ZVU_VIDEO_OK] = "Não", [ZVU_VIDEO_GRAVANDO] = "Pare a gravação",
+        [ZVU_VIDEO_DIFERENTE] = "Indisponível", [ZVU_VIDEO_DESFEITO] = "Falhou, desfeito",
+        [ZVU_VIDEO_REINICIAR] = "Reinicie a câmera" };
+    if (linha == L_422)
+        return video == ZVU_VIDEO_OK && zvu_video_ligado() ? "Sim" : erros[video];
     if (linha == L_TEMP)
         return temp_falhou || zvu_temp_ligada() < 0 ? "Indisponível" : zvu_temp_ligada() ? "Sim" : "Não";
     if (linha == L_TRAVA)
@@ -217,7 +229,7 @@ static u32 rotulo(u32 menu, int linha, u32 qual) { return menu + MENU_LINHA + (u
 __attribute__((used, visibility("hidden"))) void zvu_menu_desenho(u32 menu, u32 opcoes)
 {
     static const char nomes[N_LINHAS][24] = { "Dupla exposição", "Modo de mistura", "Repetir sempre",
-                                           "Travar exp. no vídeo", "Moldura na tela", "Temperatura na tela" };
+                                           "Travar exp. no vídeo", "Moldura na tela", "Temperatura na tela", "Vídeo HD 4:2:2" };
     Item *raiz = menu ? *(Item **)(uintptr_t)(menu + MENU_RAIZ) : 0;
     int minha = raiz && raiz->filhos == da_raiz;
     if (minha)
@@ -226,9 +238,10 @@ __attribute__((used, visibility("hidden"))) void zvu_menu_desenho(u32 menu, u32 
     if (!minha || raiz->escolhido != 7)
         return;
     escrever(menu + MENU_TITULO, "ZVE10 Unified");
-    for (int i = 0; i < N_LINHAS; i++) {
-        escrever(rotulo(menu, i, LINHA_NOME), nomes[i]);
-        escrever(rotulo(menu, i, LINHA_VALOR), valor(i));
+    int p = atual(&aba) - 1;
+    for (int i = 0; i < paginas[p].n_filhos; i++) {
+        escrever(rotulo(menu, i, LINHA_NOME), nomes[p * POR_PAGINA + i]);
+        escrever(rotulo(menu, i, LINHA_VALOR), valor(p * POR_PAGINA + i));
     }
 }
 
@@ -247,6 +260,8 @@ __attribute__((used, visibility("hidden"))) int zvu_menu_ok(u32 menu, Item *item
         zvu_dupla_ajustar();
     } else if (l == L_TRAVA) {
         trava_falhou = !zvu_trava_alternar();
+    } else if (l == L_422) {
+        video = zvu_video_alternar();
     } else if (l == L_TEMP) {
         temp_falhou = !zvu_temp_alternar();
     } else if (l == L_MOLDURA) {
@@ -255,10 +270,11 @@ __attribute__((used, visibility("hidden"))) int zvu_menu_ok(u32 menu, Item *item
         zvu_dupla_continua = !zvu_dupla_continua;
         zvu_dupla_ajustar();
     }
-    if (l != L_DUPLA)
+    if (l != L_DUPLA && l != L_422)
         zvu_ajustes_guardar();
-    for (int i = 0; i < N_LINHAS; i++)
-        escrever(rotulo(menu, i, LINHA_VALOR), valor(i));
+    int p = l / POR_PAGINA;
+    for (int i = 0; i < paginas[p].n_filhos; i++)
+        escrever(rotulo(menu, i, LINHA_VALOR), valor(p * POR_PAGINA + i));
     return 1;
 }
 

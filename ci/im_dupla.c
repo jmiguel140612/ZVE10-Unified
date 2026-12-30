@@ -6,7 +6,9 @@
  *
  * Uso: im.elf normal | bytes | raw | t (devolução falha) | s (sem mensagens)
  *            | g (muda e grava as escolhas) | j (só mostra as lembradas)
+ *            | v (4:2:2) | w (4:2:2, um byte diferente) | x (4:2:2, falha no meio)
  */
+#include "../nucleo/tabela_422.h"
 typedef unsigned char u8;
 typedef unsigned int u32;
 typedef int i32;
@@ -145,6 +147,39 @@ static int tela(int vezes) /* pontos acesos depois de tantas atualizações */
     return n;
 }
 
+/* ---- vídeo falso ---- */
+static u8 *memoria;
+static u32 recebido[23];
+static int f_param(void *a, const u32 *p) { for (int i = 0; i < 23; i++) recebido[i] = p[i]; return a == recebido ? 5 : 0; }
+static void montar_memoria(void)
+{
+    static const u32 cab[3] = { 0xea00000a, 0x4c49524f, 4 };
+    int fd = abrir("/dev/mem", 0x43bc000);
+    memoria = arq;
+    por(0x35c6000, (const u8 *)cab, 12); w(0x35c60b8, 0x64560700); w(0x35c60bc, 0xd7a20);
+    for (int i = 0; i < N_422; i++) por(tabela_422[i].pa, tabela_422[i].antes, tabela_422[i].n);
+    close(fd);
+}
+static int pontos(int novo) /* quantos pontos têm exatamente estes bytes */
+{
+    int certos = 0;
+    for (int i = 0; i < N_422; i++) {
+        const u8 *b = novo ? tabela_422[i].novo : tabela_422[i].antes;
+        int ok = 1;
+        for (u32 k = 0; k < tabela_422[i].n; k++) ok &= memoria[tabela_422[i].pa + k] == b[k];
+        certos += ok;
+    }
+    return certos;
+}
+static void param(u32 modo, u32 l, u32 a)
+{
+    u32 p[23];
+    for (u32 i = 0; i < 23; i++) p[i] = 100 + i;
+    p[0] = modo; p[4] = l; p[5] = a;
+    int r = ((int (*)(void *, u32 *))(MPR + 0x6376d9))(recebido, p);
+    printf(" %d:%d,%d,%d,%d", r, recebido[0], recebido[4], recebido[5], recebido[22]);
+}
+
 typedef struct Item { void **vt; struct Item **filhos; i32 n; void *props; struct Item *pai;
                       u32 nivel; i32 escolhido; u32 ordem, serie, estado; } Item;
 static u8 menu[0x19000] __attribute__((aligned(8)));
@@ -199,7 +234,7 @@ static void montar(int estragar, int sem_mensagens)
     static const u32 o[] = { 0x8a1794, 0x10c7c8, 0x10a1b4, 0x11573f, 0x69ce05, 0x69ce65, 0x69cef5 };
     static const u32 v[] = { 0x18c780, 0x1893c0, 0x18c020, 0x18b880, 0x18eab4, 0x18b88c, 0x685597, 0x4421d7,
         0x590bb5, 0x591371, 0x59140d, 0x591461, 0x591675, 0x592115, 0x592145, 0x592aa1 };
-    static const u32 m[] = { 0x8a5acc };
+    static const u32 m[] = { 0x8a5acc, 0x6376d8 };
     if (mmap((void *)T, 0x1000, 3, 0x32, -1, 0) != (void *)T) exit(22);
     T->controle = controle; T->carregar = carregar;
 
@@ -234,7 +269,10 @@ static void montar(int estragar, int sem_mensagens)
     int f3 = abrir("/usr/lib/libmpr.so", 0x8a6000);
     B(0x8a5acc, 0xb0,0xb5,0x82,0xb0,0x00,0xaf,0x04,0x46, 0x02,0xb0,0x00,0xbf,0xbd,0xe8,0xb0,0x40);
     thumb(0x8a5adc, foto_original);
-    impressao(2, m, 1);
+    /* Depois do ponto: exige o texto certo em r0, repõe os registradores e segue. */
+    B(0x6376d8, 0xf8,0xb5,0x04,0x46,0x00,0xaf,0x9a,0x48, 0x5a,0x28,0x00,0xd0,0x00,0x24,0x20,0x46, 0xbd,0xe8,0xf8,0x40);
+    thumb(0x6376ec, f_param); w(0x637948, 0x5a);
+    impressao(2, m, 2);
 
     /* Antes das outras, como na câmera: quem usa a tela depende dela. */
     if (!sem_mensagens) {
@@ -276,9 +314,9 @@ static Item *item(int l)
 {
     typedef int (*Filho)(Item *, i32, Item **);
     Item *a = 0, *p = 0, *x = 0;
-    ((Filho)raiz.filhos[6]->vt[9])(raiz.filhos[6], 1, &a);
+    ((Filho)raiz.filhos[6]->vt[9])(raiz.filhos[6], l / 6 + 1, &a);
     p = a;
-    ((Filho)p->vt[9])(p, l + 1, &x);
+    ((Filho)p->vt[9])(p, l % 6 + 1, &x);
     return x;
 }
 static int ok(Item *i) { return ((int (*)(void *, Item *))(VIEW + 0x86292d))(menu, i); }
@@ -302,6 +340,24 @@ __attribute__((used, noreturn)) void principal(long *sp)
     redesenhar(menu, 3);
     printf("abas=%d raiz=%d redesenho=%d titulo=%s popup=%d", raiz.n, certo, redesenhos, titulo, ok(&abas[0]));
 
+    if (m == 'v' || m == 'w' || m == 'x') {
+        montar_memoria();
+        if (m == 'w') memoria[tabela_422[32].pa + 41] ^= 1;
+        if (m == 'x') *(volatile u32 *)0x60000f00 = 20;
+        i32 paginas = 0;
+        ((int (*)(Item *, i32 *))raiz.filhos[6]->vt[4])(raiz.filhos[6], &paginas);
+        raiz.filhos[6]->escolhido = 2;
+        redesenhar(menu, 3);
+        printf(" paginas=%d %s=%s", paginas, nomes[0], valores[0]);
+        gravando = 1; ok(item(6)); printf(" gravando=%s/%d", valores[0], pontos(0)); gravando = 0;
+        ok(item(6)); printf(" liga=%s/%d/%d", valores[0], pontos(0), pontos(1));
+        param(49, 3840, 2160); param(14, 1920, 1080);
+        ok(item(6)); printf(" de_novo=%s/%d/%d", valores[0], pontos(0), pontos(1));
+        param(49, 3840, 2160);
+        printf("\n");
+        fflush(0);
+        exit(7);
+    }
     if (m == 'g' || m == 'j') {
         if (m == 'g') { ok(item(1)); ok(item(2)); ok(item(4)); ok(item(4)); ok(item(5)); sleep(3); }
         tela(20);

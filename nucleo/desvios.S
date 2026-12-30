@@ -98,4 +98,20 @@ inicio zvu_desvio_tela
     movt r1, #0x0080
     volta zvu_volta_tela
 
+/* XavcMovieWriterFilter::SetParam: r1 aponta para os dados do vídeo. */
+inicio zvu_desvio_param
+    push {r0, r1, r2, r3, r4, lr}
+    mov r0, r1
+    bl zvu_video_param
+    str r0, [sp, #4]
+    pop {r0, r1, r2, r3, r4, lr}
+    push {r3, r4, r5, r6, r7, lr}
+    mov r4, r0
+    mov r7, sp
+    ldr r12, 6f                         /* texto que a função lia ao lado do código */
+7:  add r12, pc, r12
+    ldr r0, [r12]
+    volta zvu_volta_param
+6:  .word zvu_param_texto - (7b + 8)
+
     .section .note.GNU-stack, "", %progbits

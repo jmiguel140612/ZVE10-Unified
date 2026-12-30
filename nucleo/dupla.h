@@ -31,6 +31,15 @@ int zvu_desviar(uint32_t onde, const uint32_t original[2], void (*destino)(void)
 int zvu_painel_aberto(void);
 int zvu_modo_filme(void);
 
+/* Base da libmpr conferida, ou 0. */
+uint32_t zvu_mpr(void);
+/* 1 gravando vídeo, 0 não, -1 sem como saber. */
+int zvu_gravando(void);
+
+enum { ZVU_VIDEO_OK, ZVU_VIDEO_GRAVANDO, ZVU_VIDEO_DIFERENTE, ZVU_VIDEO_DESFEITO, ZVU_VIDEO_REINICIAR };
+int zvu_video_ligado(void);
+int zvu_video_alternar(void);
+
 int zvu_trava_ligada(void);
 int zvu_trava_alternar(void);
 

@@ -43,12 +43,13 @@ Um pacote modular de funções novas para a **Sony ZV-E10 de primeira geração,
 
 | Função | Situação | Origem |
 | --- | --- | --- |
-| 1080p com leitura em 4.9K e cor 4:2:2 | Em espera: altera o código do processador de imagem, na memória. Os "10 bits" são 8 bits reais num arquivo de 10 | Plugin |
-| 4K a 150 Mb/s | Em espera: faz parte da função acima | Plugin |
+| 1080p em 4:2:2, 8 bits, 100 Mb/s, de todo o quadro ou da leitura em 4.9K | **Integrada**. Liga na aba do menu. Risco maior: troca código do processador de imagem, só na memória. Use com 24p ou 30p. **A câmera não reproduz esses vídeos**, só o computador | Plugin |
+| Vídeo de 10 bits | Fora: são 8 bits reais num arquivo de 10 | Plugin |
+| 4K a 150 Mb/s | Em espera: altera o código do processador de imagem, na memória | Plugin |
 | Travar a exposição durante a gravação | **Integrada**. Liga na aba do menu | Plugin |
 | Molduras de proporção na tela: 9:16, 4:5, 1:1 e 2.39:1 | **Integrada**. Liga na aba do menu | Plugin, Custom LUT |
 | Open Gate 3:2 | Em espera: a câmera reinicia no 2.03 (#181, aberta) | Plugin |
-| Vídeo RAW pelo USB | Em espera: exige computador ligado e não grava no cartão | Plugin |
+| Vídeo RAW de 12 bits pelo USB | Na fila. Exige computador ligado e não grava no cartão | Plugin |
 
 ### Controles e sistema
 

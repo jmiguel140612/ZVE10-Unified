@@ -36,6 +36,7 @@ enum {
     VIEW_INTERVALO = 0x00685597,
     VIEW_SORRISO = 0x004421d7,
     MPR_FOTO = 0x008a5acc,
+    MPR_PARAM = 0x006376d8, /* mod_video.c */
 };
 /* Telas que podem estar abertas; em qualquer uma, a lixeira é da câmera. */
 static const u32 telas[] = {
@@ -170,7 +171,7 @@ static int confere(u32 lib)
             return 0;
         vistos++;
     }
-    static const u32 total[N_LIBS] = { 7, 8 + sizeof(telas) / sizeof(telas[0]), 1 };
+    static const u32 total[N_LIBS] = { 7, 8 + sizeof(telas) / sizeof(telas[0]), 2 };
     return vistos == total[lib];
 }
 
@@ -277,6 +278,12 @@ static int ajuste(int modelo, u32 grupo, u32 chave)
     }
     ((void (*)(u32 *))(uintptr_t)zvu_fn(L_VIEW, VIEW_LISTA_SOLTAR))(lista);
     return v;
+}
+
+u32 zvu_mpr(void)
+{
+    procurar_bibliotecas();
+    return base[L_MPR] && confere(L_MPR) ? base[L_MPR] : 0;
 }
 
 /* Só foto JPEG, disparo único. O original aceita não saber; aqui, não saber recusa. */

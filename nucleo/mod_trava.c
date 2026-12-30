@@ -51,6 +51,8 @@ static int gravando(void)
     return r != 0;
 }
 
+int zvu_gravando(void) { return achar() ? gravando() : -1; }
+
 /* Um passo da vigia. */
 static void passo(int *antes, int *nossa)
 {

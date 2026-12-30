@@ -13,6 +13,7 @@ from .fat import ler_arquivo
 from .nucleo import RAIZ
 
 AV_CAM_PA = 0x035C6000  # onde o av-cam.bin fica na memória física
+PAGINA_SO_LIGADA = 0x043BB  # tabela que o programa só preenche depois de ligar
 
 
 def conferir_bibliotecas(pasta: Path, particao: Particao | None = None,
@@ -80,7 +81,7 @@ def conferir_video(nucleo: bytes, nome: str) -> tuple[int, int, list[int]]:
     certos, so_ligada, ruins = 0, 0, []
     for pa, antes, _ in ler_tabela_video(nome):
         i = pa - AV_CAM_PA
-        if i >= len(nucleo):
+        if pa >> 12 == PAGINA_SO_LIGADA:
             so_ligada += 1
         elif nucleo[i:i + len(antes)] == antes:
             certos += 1

@@ -70,10 +70,13 @@ static void *vigia(void *nada)
     static const long pausa[2] = { 0, 100000000 };
     int antes = 0, nossa = 0;
     do {
-        passo(&antes, &nossa);
-        zvu_sys(S_NANOSLEEP, (long)pausa, 0, 0, 0);
-    } while (__atomic_load_n(&ligada, __ATOMIC_ACQUIRE) || nossa);
-    __atomic_store_n(&viva, 0, __ATOMIC_RELEASE);
+        do {
+            passo(&antes, &nossa);
+            zvu_sys(S_NANOSLEEP, (long)pausa, 0, 0, 0);
+        } while (__atomic_load_n(&ligada, __ATOMIC_ACQUIRE) || nossa);
+        __atomic_store_n(&viva, 0, __ATOMIC_SEQ_CST);
+        /* Religada bem na saída: continua, em vez de ficar sem vigia. */
+    } while (__atomic_load_n(&ligada, __ATOMIC_SEQ_CST) && !__atomic_exchange_n(&viva, 1, __ATOMIC_SEQ_CST));
     return nada;
 }
 
@@ -88,8 +91,8 @@ int zvu_trava_alternar(void)
     }
     if (!achar())
         return 0;
-    __atomic_store_n(&ligada, 1, __ATOMIC_RELEASE);
-    if (__atomic_exchange_n(&viva, 1, __ATOMIC_ACQ_REL))
+    __atomic_store_n(&ligada, 1, __ATOMIC_SEQ_CST);
+    if (__atomic_exchange_n(&viva, 1, __ATOMIC_SEQ_CST))
         return 1;
     if (zvu_thread(vigia))
         return 1;

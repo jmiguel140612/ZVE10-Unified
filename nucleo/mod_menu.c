@@ -34,7 +34,7 @@ enum { MENU_RAIZ = 0x186ac, MENU_TITULO = 0x5470, MENU_LINHA = 0x9350, LINHA_PAS
        LINHA_NOME = 0x7c8, LINHA_VALOR = 0xb60 };
 enum { RES_PERSONALIZADO = 0x0204e0de, RES_DESLIGADO = 0x0204e970 };
 
-enum { L_DUPLA, L_MODO, L_CONTINUA, L_TRAVA, L_MOLDURA, N_LINHAS };
+enum { L_DUPLA, L_MODO, L_CONTINUA, L_TRAVA, L_MOLDURA, L_TEMP, N_LINHAS };
 
 /* Ocultas também aqui: senão o endereço viria de uma tabela do carregador. */
 #pragma GCC visibility push(hidden)
@@ -48,7 +48,7 @@ static void *vt[N_VT];
 static Item aba, pagina, linhas[N_LINHAS], opcao;
 static Item *da_aba[1], *da_pagina[N_LINHAS], *da_linha[2], *da_raiz[7];
 static Item *aba6;
-static int resultado = ZVU_DUPLA_OK, trava_falhou;
+static int resultado = ZVU_DUPLA_OK, trava_falhou, temp_falhou;
 
 static int zero(void) { return 0; }
 static int um(void) { return 1; }
@@ -205,6 +205,8 @@ static const char *valor(int linha)
     static const char molduras[5][20] = { "Não", "9:16 Reels", "4:5 Retrato", "1:1 Quadrado", "2.39:1 Cinema" };
     if (linha == L_MOLDURA)
         return molduras[zvu_tela_moldura];
+    if (linha == L_TEMP)
+        return temp_falhou || zvu_temp_ligada() < 0 ? "Indisponível" : zvu_temp_ligada() ? "Sim" : "Não";
     if (linha == L_TRAVA)
         return trava_falhou ? "Indisponível" : zvu_trava_ligada() ? "Sim" : "Não";
     return zvu_dupla_armada() ? "Ligada" : motivos[resultado];
@@ -215,7 +217,7 @@ static u32 rotulo(u32 menu, int linha, u32 qual) { return menu + MENU_LINHA + (u
 __attribute__((used, visibility("hidden"))) void zvu_menu_desenho(u32 menu, u32 opcoes)
 {
     static const char nomes[N_LINHAS][24] = { "Dupla exposição", "Modo de mistura", "Repetir sempre",
-                                           "Travar exp. no vídeo", "Moldura na tela" };
+                                           "Travar exp. no vídeo", "Moldura na tela", "Temperatura na tela" };
     Item *raiz = menu ? *(Item **)(uintptr_t)(menu + MENU_RAIZ) : 0;
     int minha = raiz && raiz->filhos == da_raiz;
     if (minha)
@@ -245,6 +247,8 @@ __attribute__((used, visibility("hidden"))) int zvu_menu_ok(u32 menu, Item *item
         zvu_dupla_ajustar();
     } else if (l == L_TRAVA) {
         trava_falhou = !zvu_trava_alternar();
+    } else if (l == L_TEMP) {
+        temp_falhou = !zvu_temp_alternar();
     } else if (l == L_MOLDURA) {
         zvu_tela_moldura = zvu_tela_moldura >= 4 ? 0 : zvu_tela_moldura + 1;
     } else {

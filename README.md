@@ -63,7 +63,7 @@ Um pacote modular de funções novas para a **Sony ZV-E10 de primeira geração,
 | Seletor de modos virtual e pular o S&Q | Na fila | Plugin |
 | Enviar fotos por Wi-Fi: álbum no navegador e FTP | Na fila | Plugin |
 | Som do obturador personalizado | Na fila | Plugin |
-| Temperatura na tela | Na fila | Plugin |
+| Temperatura do corpo na tela, com erro estimado de 2 a 3 graus | **Integrada**. Liga na aba do menu | Plugin |
 | Wi-Fi de 5 GHz | Em espera: o canal precisa respeitar as regras do Brasil | ZV-E10-Mods, Plugin |
 | Interface das câmeras novas | Fora: altera o sistema, risco alto | Astra |
 

@@ -4,7 +4,7 @@
 #define ZVU_DUPLA_H
 #include <stdint.h>
 
-enum { ZVU_L_OBJ, ZVU_L_VIEW, ZVU_L_MPR, ZVU_N_LIBS };
+enum { ZVU_L_OBJ, ZVU_L_VIEW, ZVU_L_MPR, ZVU_L_OSAL, ZVU_N_LIBS };
 
 /* Resultado de alternar: pronta, ou por que não ligou. */
 enum { ZVU_DUPLA_OK, ZVU_DUPLA_SO_FOTO, ZVU_DUPLA_SO_JPEG, ZVU_DUPLA_SO_UNICA,
@@ -33,6 +33,12 @@ int zvu_modo_filme(void);
 
 int zvu_trava_ligada(void);
 int zvu_trava_alternar(void);
+
+/* Graus + 1 para mostrar, ou 0. */
+uint32_t zvu_temp_graus(void);
+/* -1 se a leitura foi encerrada por falha. */
+int zvu_temp_ligada(void);
+int zvu_temp_alternar(void);
 
 /* 0 sem moldura, 1 9:16, 2 4:5, 3 1:1, 4 2.39:1. */
 extern uint32_t zvu_tela_moldura;

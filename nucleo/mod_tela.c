@@ -2,6 +2,7 @@
  *
  * Desenha por cima da imagem do visor, só na tela da câmera:
  *   - moldura de proporção, para enquadrar Reels, retrato, quadrado e cinema;
+ *   - temperatura do corpo, lida por mod_temp.c;
  *   - aviso "1/2" ou "2/2" quando a dupla exposição está ligada.
  * Fotos e vídeos não mudam.
  *
@@ -28,7 +29,7 @@ u32 zvu_tela_moldura;
 typedef struct { uint8_t *p; u32 passo, w, h; int formato; } Imagem;
 typedef struct { u32 x, y, w, h; } Area;
 
-static u32 trava, desenhada, limpar_moldura, aviso, limpar_aviso, vez;
+static u32 trava, desenhada, limpar_moldura, aviso, limpar_aviso, temp, limpar_temp, vez;
 static int em_filme;
 
 static void bloco(const Imagem *m, u32 x, u32 y, u32 w, u32 h, u32 cor)
@@ -70,11 +71,15 @@ static void moldura(const Imagem *m, u32 qual, int filme, u32 cor)
     bloco(m, a.x + a.w - 2, a.y + 2, 2, a.h - 4, cor);
 }
 
+enum { BARRA = 10, GRAU, LETRA_C };
 static void letra(const Imagem *m, u32 x, u32 y, int qual)
 {
-    static const uint8_t forma[3][7] = { { 4, 12, 4, 4, 4, 4, 14 },        /* 1 */
-                                         { 14, 17, 1, 2, 4, 8, 31 },       /* 2 */
-                                         { 1, 1, 2, 4, 8, 16, 16 } };      /* barra */
+    static const uint8_t forma[13][7] = {
+        { 14, 17, 19, 21, 25, 17, 14 }, { 4, 12, 4, 4, 4, 4, 14 }, { 14, 17, 1, 2, 4, 8, 31 },
+        { 14, 17, 1, 6, 1, 17, 14 }, { 2, 6, 10, 18, 31, 2, 2 }, { 31, 16, 30, 1, 1, 17, 14 },
+        { 6, 8, 16, 30, 17, 17, 14 }, { 31, 1, 2, 4, 8, 8, 8 }, { 14, 17, 17, 14, 17, 17, 14 },
+        { 14, 17, 17, 15, 1, 2, 12 },
+        { 1, 1, 2, 4, 8, 16, 16 }, { 12, 18, 18, 12, 0, 0, 0 }, { 14, 17, 16, 16, 16, 17, 14 } };
     for (u32 j = 0; j < 7; j++)
         for (u32 i = 0; i < 5; i++)
             if (forma[qual][j] & (16u >> i))
@@ -88,9 +93,23 @@ static void desenhar_aviso(const Imagem *m, u32 estado)
     bloco(m, x, y, 57, 21, 0);
     if (!estado)
         return;
-    letra(m, x, y, (int)estado - 1);
-    letra(m, x + 21, y, 2);
-    letra(m, x + 42, y, 1);
+    letra(m, x, y, (int)estado);
+    letra(m, x + 21, y, BARRA);
+    letra(m, x + 42, y, 2);
+}
+
+static void desenhar_temp(const Imagem *m, u32 t)
+{
+    const u32 x = m->w - 97, y = m->h * 110 / 480;
+    bloco(m, x, y, 78, 21, 0);
+    if (!t--)
+        return;
+    u32 dezena = t / 10;
+    if (dezena)
+        letra(m, x, y, (int)dezena);
+    letra(m, x + 21, y, (int)(t - dezena * 10));
+    letra(m, x + 42, y, GRAU);
+    letra(m, x + 63, y, LETRA_C);
 }
 
 static int abrir(const uint8_t *r, Imagem *m)
@@ -122,8 +141,13 @@ __attribute__((used, visibility("hidden"))) void zvu_tela(const uint8_t *registr
         if (aviso && !novo)
             limpar_aviso = LIMPEZAS;
         aviso = novo;
+        novo = zvu_temp_graus();
+        if (temp && !novo)
+            limpar_temp = LIMPEZAS;
+        temp = novo;
     }
-    if (!zvu_tela_moldura && !desenhada && !limpar_moldura && !aviso && !limpar_aviso)
+    if (!zvu_tela_moldura && !desenhada && !limpar_moldura && !aviso && !limpar_aviso &&
+        !temp && !limpar_temp)
         goto fim;
     /* Com menu, reprodução ou outro painel aberto, a tela é toda da Sony. */
     if (zvu_painel_aberto())
@@ -143,6 +167,8 @@ __attribute__((used, visibility("hidden"))) void zvu_tela(const uint8_t *registr
             moldura(&m, zvu_tela_moldura, filme, ~0u);
         if (aviso || limpar_aviso)
             desenhar_aviso(&m, aviso);
+        if (temp || limpar_temp)
+            desenhar_temp(&m, temp);
     }
     if (limpar_moldura) {
         if (!--limpar_moldura)
@@ -153,6 +179,8 @@ __attribute__((used, visibility("hidden"))) void zvu_tela(const uint8_t *registr
     }
     if (!aviso && limpar_aviso)
         limpar_aviso--;
+    if (!temp && limpar_temp)
+        limpar_temp--;
 fim:
     __atomic_store_n(&trava, 0, __ATOMIC_RELEASE);
 }

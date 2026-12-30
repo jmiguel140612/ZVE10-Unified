@@ -4,7 +4,7 @@
  * câmera e depois um salto para funções daqui. Não contém outro código da Sony.
  * O motor também é falso: o verdadeiro é testado em testes/dupla.
  *
- * Uso: im.elf normal | bytes | raw
+ * Uso: im.elf normal | bytes | raw | t (devolução falha) | s (sem mensagens)
  */
 typedef unsigned char u8;
 typedef unsigned int u32;
@@ -25,6 +25,7 @@ extern int fflush(void *);
 #define OBJ 0x50000000u
 #define VIEW 0x52000000u
 #define MPR 0x54000000u
+#define OSAL 0x56000000u
 
 struct teste { struct { u32 lib, posicao, crc; } imp[32]; u32 n; long (*controle)(u32, u32); long (*carregar)(u32, u32); };
 #define T ((struct teste *)0x60000000u)
@@ -106,6 +107,27 @@ static const int *ler(u32 *l, u32 chave, u32 tipo)
     return p;
 }
 
+/* ---- mensagens falsas ---- */
+static u8 mensagem[64];
+static int emprestadas, enviadas, nao_devolve;
+static int f_pedir(u32 id, void **m, u32 n, u32 e)
+{
+    if (id != 0x92026f || n != 64 || e != 1 || emprestadas) return -1;
+    for (int i = 0; i < 64; i++) mensagem[i] = 0xee;
+    emprestadas++; *m = mensagem; return 0;
+}
+static int f_enviar(u32 id, void *m)
+{
+    u8 *b = m;
+    if (id != 0x92026f || m != mensagem || b[0] != 1 || b[1] != 1 || b[2] || b[0x1a] != 28 || b[0x1c]) return -1;
+    b[0x10] = 694 & 255; b[0x11] = 694 >> 8; enviadas++; return 0;
+}
+static int f_devolver(u32 id, void *m)
+{
+    if (nao_devolve || id != 0x92026f || m != mensagem) return -1;
+    emprestadas--; return 0;
+}
+
 static unsigned short pixels[480][640];
 static int telas_mostradas;
 static int img_passo(void *b, short *p) { *p = b == pixels ? 1280 : 0; return 0; }
@@ -127,12 +149,12 @@ typedef struct Item { void **vt; struct Item **filhos; i32 n; void *props; struc
 static u8 menu[0x19000] __attribute__((aligned(8)));
 static void *tabela[72];
 static Item raiz, abas[6], *lista[6];
-static const char *valores[5], *nomes[5], *titulo = "";
+static const char *valores[6], *nomes[6], *titulo = "";
 static void texto(u32 onde, const char *s)
 {
     u32 v = onde - (u32)menu;
     if (v == 0x5470) titulo = s;
-    for (u32 i = 0; i < 5; i++) {
+    for (u32 i = 0; i < 6; i++) {
         if (v == 0x9350 + i * 0x1118 + 0x7c8) nomes[i] = s;
         if (v == 0x9350 + i * 0x1118 + 0xb60) valores[i] = s;
     }
@@ -157,7 +179,21 @@ static long controle(u32 cmd, u32 arg)
 }
 static long carregar(u32 p, u32 n) { if (*(u32 *)p != 0x464c457fu || n < 100) return -8; cargas++; return 0; }
 
-static void montar(int estragar)
+/* Tabela de nomes mínima, para a busca de função pelo nome. */
+static void tabela_de_nomes(u32 va, const char (*nomes_f)[72], void **alvos, u32 n)
+{
+    w(0, 0x464c457f); w(28, 52); w(44, 1);
+    w(52, 2); w(60, 0x1000);
+    w(0x1000, 5); w(0x1004, 0x3000); w(0x1008, 6); w(0x100c, va + 0x2000);
+    por(0x3000, (const u8 *)nomes_f, 72 * n);
+    w(0x3000 - 16, 0);
+    for (u32 i = 0; i < n; i++) {
+        w(0x2010 + 16 * i, 72 * i); w(0x2014 + 16 * i, 0x4001 + 16 * i); w(0x201c + 16 * i, 0x00010012);
+        thumb(0x4000 + 16 * i, alvos[i]);
+    }
+}
+
+static void montar(int estragar, int sem_mensagens)
 {
     static const u32 o[] = { 0x8a1794, 0x10c7c8, 0x10a1b4, 0x11573f, 0x69ce05, 0x69ce65, 0x69cef5 };
     static const u32 v[] = { 0x18c780, 0x1893c0, 0x18c020, 0x18b880, 0x18eab4, 0x18b88c, 0x685597, 0x4421d7,
@@ -186,20 +222,11 @@ static void montar(int estragar)
     B(0x86292c, 0x00,0xf5,0xc2,0x33,0x03,0xf5,0x2c,0x73); thumb(0x862934, popup);
     B(0x8629f8, 0x00,0xf5,0xc2,0x33,0x03,0xf5,0x2a,0x73); thumb(0x862a00, desenhar);
     B(0xa8afd8, 0x44,0xcb,0x05,0x02);
-    /* Tabela de nomes mínima, para a busca de função pelo nome. */
     static const char nomes_f[5][72] = { "_ZN24CmnViewModelWrpCameraAel6setAelEi", "_ZN18WrapperSettingUtilC1Ev",
         "_ZN18WrapperSettingUtilD1Ev", "_ZN18WrapperSettingUtil16isMovieRecordingEP15ViewBaseProduct",
         "_ZN24CmnViewModelWrpCameraAel6getAelEv" };
     void *alvos[5] = { f_mudar_ael, f_zero, f_zero, f_gravando, f_ler_ael };
-    w(0, 0x464c457f); w(28, 52); w(44, 1);
-    w(52, 2); w(60, 0x1000);
-    w(0x1000, 5); w(0x1004, 0x3000); w(0x1008, 6); w(0x100c, VIEW + 0x2000);
-    por(0x3000, (const u8 *)nomes_f, sizeof(nomes_f));
-    w(0x3000 - 16, 0);
-    for (u32 i = 0; i < 5; i++) {
-        w(0x2010 + 16 * i, 72 * i); w(0x2014 + 16 * i, 0x4001 + 16 * i); w(0x201c + 16 * i, 0x00010012);
-        thumb(0x4000 + 16 * i, alvos[i]);
-    }
+    tabela_de_nomes(VIEW, nomes_f, alvos, 5);
     impressao(1, v, 16);
     if (estragar) arq[0x592aa0] ^= 1;
 
@@ -208,6 +235,15 @@ static void montar(int estragar)
     thumb(0x8a5adc, foto_original);
     impressao(2, m, 1);
 
+    /* Antes das outras, como na câmera: quem usa a tela depende dela. */
+    if (!sem_mensagens) {
+        static const char nomes_m[3][72] = { "osal_valloc_msg_wait", "osal_snd_sync_msg", "osal_free_msg" };
+        void *alvos_m[3] = { f_pedir, f_enviar, f_devolver };
+        int f4 = abrir("/usr/lib/libosal_uipc.so", 0x5000);
+        tabela_de_nomes(OSAL, nomes_m, alvos_m, 3);
+        if (mmap((void *)OSAL, 0x5000, 5, 0x12, f4, 0) != (void *)OSAL) exit(24);
+        close(f4);
+    }
     if (mmap((void *)MPR, 0x8a6000, 5, 0x12, f3, 0) != (void *)MPR ||
         mmap((void *)VIEW, 0xa8c000, 5, 0x12, f2, 0) != (void *)VIEW ||
         mmap((void *)OBJ, 0x8a2000, 5, 0x12, f1, 0) != (void *)OBJ) exit(23);
@@ -249,7 +285,8 @@ static int ok(Item *i) { return ((int (*)(void *, Item *))(VIEW + 0x86292d))(men
 __attribute__((used, noreturn)) void principal(long *sp)
 {
     char m = sp[0] > 1 ? ((char **)(sp + 1))[1][0] : 'n';
-    montar(m == 'b');
+    nao_devolve = m == 't';
+    montar(m == 'b', m == 's');
     sleep(2);
     formato = m == 'r';
 
@@ -272,7 +309,7 @@ __attribute__((used, noreturn)) void principal(long *sp)
     printf(" foto=%d", foto());
     printf(" cancela=%02d/%d", apertar(0x150100e0), estado);
     if (raiz.n == 7) {
-        printf(" [%s|%s|%s|%s|%s]", nomes[0], nomes[1], nomes[2], nomes[3], nomes[4]);
+        printf(" [%s|%s|%s|%s|%s|%s]", nomes[0], nomes[1], nomes[2], nomes[3], nomes[4], nomes[5]);
         int r = ok(item(0)); printf(" liga=%d/%d/%s", r, estado, valores[0]);
         ok(item(1)); printf(" modo=%d/%s", modo, valores[1]);
         ok(item(2)); printf(" repetir=%d/%s", continua, valores[2]);
@@ -293,7 +330,10 @@ __attribute__((used, noreturn)) void principal(long *sp)
         apertar(0x150100e0); printf(" aviso=%d", tela(20));
         estado |= estado << 1; printf("/%d", tela(20)); estado &= 1;
         if (estado) apertar(0x150100e0);
-        printf("/%d mostradas=%d", tela(20), telas_mostradas);
+        printf("/%d", tela(20));
+        ok(item(5)); redesenhar(menu, 3); printf(" temp=%s/%d", valores[5], tela(20));
+        ok(item(5)); printf("/%s/%d/%d,%d", valores[5], tela(20), enviadas, emprestadas);
+        printf(" mostradas=%d", telas_mostradas);
         raiz.escolhido = 1; titulo = "Sony"; redesenhar(menu, 3); printf(" outra_aba=%s", titulo);
     }
     printf(" cargas=%d popups=%d\n", cargas, popups);

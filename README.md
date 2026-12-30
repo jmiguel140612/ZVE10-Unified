@@ -46,6 +46,7 @@ Um pacote modular de funções novas para a **Sony ZV-E10 de primeira geração,
 | --- | --- | --- |
 | 1080p em 4:2:2, 8 bits, 100 Mb/s, de todo o quadro ou da leitura em 4.9K | **Integrada**. Liga na aba do menu. Risco maior: troca código do processador de imagem, só na memória. Use com 24p ou 30p. **A câmera não reproduz esses vídeos**, só o computador | Plugin |
 | 4K em 4:2:2, 8 bits | Teoricamente possível: o autor relata um vídeo assim na A7 III e tem código para a A6400, mudando só tabelas do codificador. Não achei teste na ZV-E10. O código já está aqui, travado até `zvu_check video` aprovar o backup | [bionz-x-research](https://github.com/ivica00/bionz-x-research) (`cine422`, E0824) |
+| 4K a 60 quadros | Fora por enquanto: no modo 4K o sensor lê cada linha em cerca de 11,7 µs (840 ciclos a 72 MHz). As 2160 linhas levam 25 ms, o que dá no máximo uns 40 quadros por segundo. Exigiria um modo novo do sensor | cálculo nosso, com medidas de [zv-e10-re](https://github.com/qn06142/zv-e10-re) (`B5_UHD.md`) |
 | Vídeo de 10 bits | Fora: são 8 bits reais num arquivo de 10 | Plugin |
 | 4K a 150 Mb/s | Em espera: altera o código do processador de imagem, na memória | Plugin |
 | Travar a exposição durante a gravação | **Integrada**. Liga na aba do menu | Plugin |

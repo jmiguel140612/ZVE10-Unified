@@ -24,7 +24,7 @@ cp "$SO" "$R/libzvu.so"
 cp "$SO_TESTE" "$R/teste.so"
 
 programa() { # fonte destino
-    $CC -march=armv7-a -marm -mfloat-abi=soft -O1 -fno-pie -no-pie -fno-builtin \
+    $CC -ffreestanding -march=armv7-a -marm -mfloat-abi=soft -O1 -fno-pie -no-pie -fno-builtin \
         -fno-stack-protector -nostdlib -o "$2" "$1" \
         "$R/lib/libc.so.6" "$R/lib/ld-linux.so.3" -Wl,--dynamic-linker=/lib/ld-linux.so.3
 }

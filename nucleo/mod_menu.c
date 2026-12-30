@@ -162,8 +162,9 @@ static void montar(Item *raiz)
     }
     item(&opcao, 0, 0, &linhas[0], 5, 1, 2);
     da_linha[0] = da_linha[1] = &opcao;
-    for (u32 i = 0; i < N_LINHAS; i++) {
-        u32 p = i / POR_PAGINA;
+    for (u32 i = 0, p = 0; i < N_LINHAS; i++) {
+        if (i == (p + 1) * POR_PAGINA)
+            p++;
         item(&linhas[i], da_linha, 2, &paginas[p], 4, i - p * POR_PAGINA + 1, 1);
         da_pagina[i] = &linhas[i];
     }
@@ -272,7 +273,7 @@ __attribute__((used, visibility("hidden"))) int zvu_menu_ok(u32 menu, Item *item
     }
     if (l != L_DUPLA && l != L_422)
         zvu_ajustes_guardar();
-    int p = l / POR_PAGINA;
+    int p = (int)(item->pai - paginas); /* sem divisão, que pediria a libgcc */
     for (int i = 0; i < paginas[p].n_filhos; i++)
         escrever(rotulo(menu, i, LINHA_VALOR), valor(p * POR_PAGINA + i));
     return 1;

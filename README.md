@@ -34,7 +34,7 @@ Um pacote modular de funções novas para a **Sony ZV-E10 de primeira geração,
 
 | Função | Situação | Origem |
 | --- | --- | --- |
-| Filtros direto no JPEG e no vídeo, importados pelo cartão | Na fila. Só um dos dois motores pode ficar ativo | Custom LUT ou Plugin |
+| Filtros direto no JPEG e no vídeo, importados pelo cartão | Em espera: o motor do Custom LUT troca até 8 trechos de código do processador de imagem, na memória. Precisa de testes próprios antes. Só um dos dois motores pode ficar ativo | Custom LUT ou Plugin |
 | Calibração da tela, sem alterar os arquivos | Na fila | Custom LUT, Plugin |
 | LUT de monitoração para Log e HLG | Na fila | Plugin |
 | Ajuste de cor por toque | Na fila | Plugin |
@@ -43,8 +43,8 @@ Um pacote modular de funções novas para a **Sony ZV-E10 de primeira geração,
 
 | Função | Situação | Origem |
 | --- | --- | --- |
-| 1080p com leitura em 4.9K e cor 4:2:2 | Na fila. Os "10 bits" são 8 bits reais num arquivo de 10 | Plugin |
-| 4K a 150 Mb/s | Na fila | Plugin |
+| 1080p com leitura em 4.9K e cor 4:2:2 | Em espera: altera o código do processador de imagem, na memória. Os "10 bits" são 8 bits reais num arquivo de 10 | Plugin |
+| 4K a 150 Mb/s | Em espera: faz parte da função acima | Plugin |
 | Travar a exposição durante a gravação | **Integrada**. Liga na aba do menu | Plugin |
 | Molduras de proporção na tela: 9:16, 4:5, 1:1 e 2.39:1 | **Integrada**. Liga na aba do menu | Plugin, Custom LUT |
 | Open Gate 3:2 | Em espera: a câmera reinicia no 2.03 (#181, aberta) | Plugin |

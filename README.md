@@ -106,7 +106,7 @@ Escolhida para esporte, retrato, vídeo e marketing:
 | --- | --- | --- |
 | 0 | Mapa de recursos e verificador de conflitos | pronta |
 | 1 | Base de compilação, com testes offline | pronta |
-| 2 | Backup completo da câmera | roteiro e conferidor prontos; backup a fazer |
+| 2 | Backup completo da câmera | feito e conferido em 30/12/2026; falta a segunda cópia em outro disco |
 | 3 | Recuperação por Pico testada | roteiro pronto; teste a fazer |
 | 4 | Carregar só na RAM, na câmera | pronto em emulação; câmera a fazer |
 | 5 | Um módulo por vez | menus de exposição e motor de dupla exposição testados no computador; câmera a fazer |
